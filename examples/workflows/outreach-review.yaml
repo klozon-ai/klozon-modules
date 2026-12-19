@@ -1,0 +1,26 @@
+schemaVersion: 1
+name: outreach-review
+agent: outreach-worker
+budget: 3
+steps:
+  - id: batch
+    run: outreach.prepare
+    params:
+      candidates: "${input.candidates}"
+      day: "${input.day}"
+      segment: "${input.segment}"
+      campaign: "${input.campaign}"
+      message: "${input.message}"
+      limit: 10
+      cooldown: 14
+      requireRecipients: true
+  - id: deliver
+    connector: delivery
+    params:
+      recipients: "${batch.selected}"
+      campaign: "${batch.campaign}"
+      message: "${batch.message}"
+    output:
+      type: object
+      properties:
+        receipt: {type: string, required: true}

@@ -1,0 +1,64 @@
+{
+  "action": "plan",
+  "params": {
+    "campaigns": [
+      {
+        "id": "a",
+        "sessions": 100,
+        "orders": 4,
+        "spend": 100,
+        "revenue": 300,
+        "cap": 80
+      },
+      {
+        "id": "b",
+        "sessions": 100,
+        "orders": 4,
+        "spend": 100,
+        "revenue": 150,
+        "cap": 80
+      },
+      {
+        "id": "c",
+        "sessions": 100,
+        "orders": 4,
+        "spend": 100,
+        "revenue": 50,
+        "cap": 80
+      }
+    ],
+    "budget": 100,
+    "currency": "USD",
+    "minimumSessions": 20
+  },
+  "expected": {
+    "currency": "USD",
+    "remaining": 0,
+    "plan": [
+      {
+        "id": "a",
+        "cap": 80,
+        "allocation": 80,
+        "roas": 3,
+        "conversion": 0.04,
+        "decision": "test"
+      },
+      {
+        "id": "b",
+        "cap": 80,
+        "allocation": 20,
+        "roas": 1.5,
+        "conversion": 0.04,
+        "decision": "test"
+      },
+      {
+        "id": "c",
+        "cap": 80,
+        "allocation": 0,
+        "roas": 0.5,
+        "conversion": 0.04,
+        "decision": "review"
+      }
+    ]
+  }
+}

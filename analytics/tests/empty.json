@@ -1,0 +1,14 @@
+{
+  "action": "report",
+  "params": {
+    "sessions": []
+  },
+  "expected": {
+    "sessions": 0,
+    "visitors": 0,
+    "views": 0,
+    "converted": 0,
+    "bounced": 0,
+    "channels": []
+  }
+}

@@ -1,0 +1,22 @@
+schemaVersion: 1
+name: crm-sync
+agent: crm-worker
+budget: 3
+steps:
+  - id: change
+    run: crm.update
+    params:
+      record: "${input.record}"
+      owner: "${input.owner}"
+      day: "${input.day}"
+      nextDay: "${input.nextDay}"
+      consent: "${input.consent}"
+      stage: "${input.stage}"
+  - id: save
+    connector: records
+    params:
+      record: "${change}"
+    output:
+      type: object
+      properties:
+        version: {type: integer, required: true}

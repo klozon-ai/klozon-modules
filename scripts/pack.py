@@ -12,6 +12,89 @@ ROOT = Path(__file__).resolve().parents[1]
 ENV = {k: v for k, v in os.environ.items() if not k.startswith(("KLZ_", "KLOZON_"))}
 
 
+
+def verify_agent(binary, site, run):
+    grants = {
+        "analytics": "report", "seo-audit": "audit", "cmo": "plan", "crm": "queue",
+        "outreach": "prepare", "funnel-review": "analyze", "revenue": "report"
+    }
+
+    def register(name, permissions):
+        agent = run(site, "agent", "register", "--name", name, "--role", "reader",
+                    "--sites", "consumer", "--types", "page", "--ttl", "10m", "--emit-token")
+        for permission in permissions:
+            run(site, "agent", "grant", "--name", name, "--perm", permission)
+        return dict(ENV, KLZ_TOKEN=agent["token"]["token"], KLZ_AGENT=name)
+
+    def fixture(module, case):
+        return json.loads((ROOT / module / "tests" / (case + ".json")).read_text())
+
+    env = register("reporter", [name + ":" + action for name, action in grants.items()
+                                if name not in ("seo-audit", "funnel-review")] + ["funnel:analyze"])
+    with subprocess.Popen([binary, "mcp", "serve", "--dir", site, "--tools", "module_run"],
+                          cwd=site.parent, env=env, text=True, stdin=subprocess.PIPE,
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE) as host:
+        def rpc(method, params):
+            host.stdin.write(json.dumps(dict(jsonrpc="2.0", id=1, method=method, params=params)) + "\n")
+            host.stdin.flush()
+            return json.loads(host.stdout.readline())["result"]
+
+        rpc("initialize", {"protocolVersion": "2025-03-26", "clientInfo": {"name": "fixture", "version": "1"}})
+        def invoke(module, params, reject=False):
+            args = dict(action=module + "." + grants[module], params=params)
+            response = rpc("tools/call", {"name": "module_run", "arguments": args})
+            assert bool(response.get("isError")) == reject, module
+            if not reject:
+                envelope = json.loads(response["content"][0]["text"])
+                assert "confirm_token" not in envelope
+                return envelope["data"]["output"]
+
+        assert invoke("seo-audit", {})["sampled"] > 0
+        for module, case in [("analytics", "channels"), ("crm", "follow"), ("cmo", "budget"),
+                             ("outreach", "eligible"), ("funnel-review", "sample"), ("revenue", "mixed")]:
+            item = fixture(module, case)
+            assert invoke(module, item["params"]) == item["expected"], module
+        for module, case, key in [("analytics", "channels", "sessions"), ("crm", "follow", "records"),
+                                  ("outreach", "eligible", "candidates"), ("revenue", "mixed", "transactions")]:
+            params = fixture(module, case)["params"]
+            params[key].append(params[key][0])
+            invoke(module, params, reject=True)
+        host.stdin.close()
+        assert host.wait(timeout=10) == 0
+
+    # Exercise each writeback up to the independent decision; never send a request.
+    for module, action, case, workflow, connector in [
+            ("outreach", "prepare", "eligible", "outreach-review", "delivery"),
+            ("crm", "update", "advance", "crm-sync", "records")]:
+        env = register(module + "-worker", ["workflow:run", module + ":" + action,
+                                          "connector:" + connector + ":call"])
+        def as_worker(*args):
+            p = subprocess.run([binary, *args, "--format", "json"], cwd=site, env=env,
+                               text=True, capture_output=True)
+            assert p.returncode == 0, args[:2]
+            return json.loads(p.stdout)["data"]
+
+        item = fixture(module, case)
+        flags = []
+        for key, value in item["params"].items():
+            if key in ("limit", "cooldown"):
+                continue
+            flags.extend(["-p", key + "=" + (value if isinstance(value, str) else json.dumps(value))])
+        job = as_worker("workflow", "run", workflow, "--key", "test", *flags)["id"]
+        assert as_worker("runs", "work", "--once")[job] == "queued"
+        assert as_worker("runs", "work", "--once")[job] == "approval"
+        proposal, = run(site, "approval", "list")
+        assert proposal["id"] == job
+        outbound = proposal["proposal"]["params"]
+        if module == "outreach":
+            assert outbound["recipients"] == ["p1"] and "candidates" not in outbound
+        else:
+            assert outbound["record"] == item["expected"]
+        run(site, "approval", "reject", job, "--confirm", proposal["approval"])
+        assert as_worker("runs", "show", job)["phase"] == "rejected"
+    print("Seven domains verified via scoped MCP. Both external proposals rejected before delivery.")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--klz", default="klz")
@@ -50,6 +133,10 @@ def main():
         for name in names:
             run(consumer, "add", name, *flags)
         passed = run(consumer, "module", "test")
+        for category in ("connectors","workflows"):
+            shutil.copytree(ROOT/"examples"/category, consumer/category, dirs_exist_ok=True)
+        assert len(run(consumer,"workflow","check")) >= 3
+        assert not run(consumer,"schedule","list")
         run(consumer, "check")
         assert run(consumer, "run", "seo-audit.audit")["output"]["sampled"] > 0
         result = run(consumer, "run", "lead-triage.assess", "-p", "consent=false",
@@ -64,6 +151,7 @@ def main():
                                 "--format", "json"], cwd=consumer, capture_output=True, text=True,
                                env=dict(ENV, KLZ_TOKEN=reader["token"]["token"], KLZ_AGENT="catalog-reader"))
         assert check.returncode and "forbidden" in check.stdout.lower(), "expected scoped denial"
+        verify_agent(binary, consumer, run)
         sums = "".join(f"{hashlib.sha256(f.read_bytes()).hexdigest()}  dist/{f.name}\n"
                        for f in sorted(dist.iterdir()))
         (dist / "SHA256SUMS").write_text(sums)

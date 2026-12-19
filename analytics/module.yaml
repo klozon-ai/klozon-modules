@@ -1,0 +1,41 @@
+schemaVersion: 1
+name: analytics
+version: 1.0.0
+engine: ">=0.1.0"
+description: Analytics · 访问、访客和渠道表现
+actions:
+  report:
+    permission: analytics:report
+    entry: scripts/report.js
+    input:
+      sessions:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            id: {"type": "string", "required": true}
+            visitor: {"type": "string", "required": true}
+            channel: {"type": "string", "required": true}
+            views: {"type": "integer", "required": true}
+            converted: {"type": "boolean", "required": true}
+        required: true
+    output:
+      type: "object"
+      properties:
+        visitors: {"type": "integer", "required": true}
+        sessions: {"type": "integer", "required": true}
+        views: {"type": "integer", "required": true}
+        converted: {"type": "integer", "required": true}
+        bounced: {"type": "integer", "required": true}
+        conversion: {"type": "number", "required": false}
+        bounce: {"type": "number", "required": false}
+        channels:
+          type: "array"
+          items:
+            type: "object"
+            properties:
+              channel: {"type": "string", "required": true}
+              sessions: {"type": "integer", "required": true}
+              converted: {"type": "integer", "required": true}
+              rate: {"type": "number", "required": true}
+          required: true

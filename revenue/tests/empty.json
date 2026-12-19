@@ -1,0 +1,9 @@
+{
+  "action": "report",
+  "params": {
+    "transactions": []
+  },
+  "expected": {
+    "currencies": []
+  }
+}

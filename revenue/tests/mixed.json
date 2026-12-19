@@ -1,0 +1,51 @@
+{
+  "action": "report",
+  "params": {
+    "transactions": [
+      {
+        "id": "0",
+        "currency": "CNY",
+        "amount": 1200,
+        "kind": "capture"
+      },
+      {
+        "id": "1",
+        "currency": "CNY",
+        "amount": 250,
+        "kind": "refund"
+      },
+      {
+        "id": "2",
+        "currency": "CNY",
+        "amount": 10,
+        "kind": "fee"
+      },
+      {
+        "id": "3",
+        "currency": "USD",
+        "amount": 50,
+        "kind": "refund"
+      }
+    ]
+  },
+  "expected": {
+    "currencies": [
+      {
+        "currency": "CNY",
+        "captured": 1200,
+        "refunds": 250,
+        "fees": 10,
+        "payments": 1,
+        "net": 940
+      },
+      {
+        "currency": "USD",
+        "captured": 0,
+        "refunds": 50,
+        "fees": 0,
+        "payments": 0,
+        "net": -50
+      }
+    ]
+  }
+}

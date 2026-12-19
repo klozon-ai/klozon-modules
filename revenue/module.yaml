@@ -1,0 +1,35 @@
+schemaVersion: 1
+name: revenue
+version: 1.0.0
+engine: ">=0.1.0"
+description: Revenue · 按币种汇总收款、退款和费用
+actions:
+  report:
+    permission: revenue:report
+    entry: scripts/report.js
+    input:
+      transactions:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            id: {"type": "string", "required": true}
+            kind: {"type": "string", "required": true}
+            amount: {"type": "integer", "required": true}
+            currency: {"type": "string", "required": true}
+        required: true
+    output:
+      type: "object"
+      properties:
+        currencies:
+          type: "array"
+          items:
+            type: "object"
+            properties:
+              currency: {"type": "string", "required": true}
+              captured: {"type": "integer", "required": true}
+              refunds: {"type": "integer", "required": true}
+              fees: {"type": "integer", "required": true}
+              payments: {"type": "integer", "required": true}
+              net: {"type": "integer", "required": true}
+          required: true

@@ -1,0 +1,42 @@
+schemaVersion: 1
+name: cmo
+version: 1.0.0
+engine: ">=0.1.0"
+description: CMO · 渠道复盘和实验预算建议
+actions:
+  plan:
+    permission: cmo:plan
+    entry: scripts/plan.js
+    input:
+      campaigns:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            id: {"type": "string", "required": true}
+            sessions: {"type": "integer", "required": true}
+            orders: {"type": "integer", "required": true}
+            spend: {"type": "integer", "required": true}
+            revenue: {"type": "integer", "required": true}
+            cap: {"type": "integer", "required": true}
+        required: true
+      budget: {"type": "integer", "required": true}
+      currency: {"type": "string", "required": true}
+      minimumSessions: {"type": "integer", "required": true}
+    output:
+      type: "object"
+      properties:
+        currency: {"type": "string", "required": true}
+        remaining: {"type": "integer", "required": true}
+        plan:
+          type: "array"
+          items:
+            type: "object"
+            properties:
+              id: {"type": "string", "required": true}
+              decision: {"type": "string", "required": true}
+              cap: {"type": "integer", "required": true}
+              allocation: {"type": "integer", "required": true}
+              roas: {"type": "number", "required": false}
+              conversion: {"type": "number", "required": false}
+          required: true

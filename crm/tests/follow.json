@@ -1,0 +1,52 @@
+{
+  "action": "queue",
+  "params": {
+    "records": [
+      {
+        "id": "r1",
+        "owner": "team",
+        "stage": "new",
+        "version": 0,
+        "updatedDay": 1,
+        "nextDay": 2,
+        "consent": true
+      },
+      {
+        "id": "r2",
+        "owner": "team",
+        "stage": "new",
+        "version": 0,
+        "updatedDay": 1,
+        "nextDay": 2,
+        "consent": false
+      },
+      {
+        "id": "r3",
+        "owner": "team",
+        "stage": "won",
+        "version": 0,
+        "updatedDay": 1,
+        "nextDay": 2,
+        "consent": true
+      }
+    ],
+    "day": 5
+  },
+  "expected": {
+    "counts": {
+      "new": 2,
+      "qualified": 0,
+      "proposal": 0,
+      "won": 1,
+      "lost": 0
+    },
+    "due": [
+      {
+        "id": "r1",
+        "owner": "team",
+        "stage": "new",
+        "overdueDays": 3
+      }
+    ]
+  }
+}

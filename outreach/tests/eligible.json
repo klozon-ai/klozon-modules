@@ -1,0 +1,54 @@
+{
+  "action": "prepare",
+  "params": {
+    "campaign": "spring",
+    "message": "Join the demo",
+    "segment": "trial",
+    "day": 20,
+    "cooldown": 7,
+    "limit": 2,
+    "candidates": [
+      {
+        "id": "p1",
+        "segment": "trial",
+        "optIn": true,
+        "suppressed": false
+      },
+      {
+        "id": "p2",
+        "segment": "trial",
+        "optIn": false,
+        "suppressed": false
+      },
+      {
+        "id": "p3",
+        "segment": "trial",
+        "optIn": true,
+        "suppressed": true
+      },
+      {
+        "id": "p4",
+        "segment": "trial",
+        "optIn": true,
+        "suppressed": false,
+        "lastDay": 18
+      },
+      {
+        "id": "p5",
+        "segment": "trial",
+        "optIn": true,
+        "suppressed": false,
+        "lastDay": 13
+      }
+    ]
+  },
+  "expected": {
+    "campaign": "spring",
+    "message": "Join the demo",
+    "selected": [
+      "p1",
+      "p5"
+    ],
+    "excluded": 3
+  }
+}

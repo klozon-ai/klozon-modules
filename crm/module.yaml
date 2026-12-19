@@ -1,0 +1,76 @@
+schemaVersion: 1
+name: crm
+version: 1.0.0
+engine: ">=0.1.0"
+description: CRM · 商机阶段、责任人和跟进队列
+actions:
+  update:
+    permission: crm:update
+    entry: scripts/update.js
+    input:
+      record:
+        type: "object"
+        properties:
+          id: {"type": "string", "required": true}
+          owner: {"type": "string", "required": true}
+          stage: {"type": "string", "required": true}
+          version: {"type": "integer", "required": true}
+          updatedDay: {"type": "integer", "required": true}
+          nextDay: {"type": "integer", "required": true}
+          consent: {"type": "boolean", "required": true}
+        required: true
+      stage: {"type": "string", "required": true}
+      owner: {"type": "string", "required": true}
+      nextDay: {"type": "integer", "required": true}
+      consent: {"type": "boolean", "required": true}
+      day: {"type": "integer", "required": true}
+    output:
+      type: "object"
+      properties:
+        id: {"type": "string", "required": true}
+        owner: {"type": "string", "required": true}
+        stage: {"type": "string", "required": true}
+        version: {"type": "integer", "required": true}
+        updatedDay: {"type": "integer", "required": true}
+        nextDay: {"type": "integer", "required": true}
+        consent: {"type": "boolean", "required": true}
+  queue:
+    permission: crm:queue
+    entry: scripts/queue.js
+    input:
+      records:
+        type: "array"
+        items:
+          type: "object"
+          properties:
+            id: {"type": "string", "required": true}
+            owner: {"type": "string", "required": true}
+            stage: {"type": "string", "required": true}
+            version: {"type": "integer", "required": true}
+            updatedDay: {"type": "integer", "required": true}
+            nextDay: {"type": "integer", "required": true}
+            consent: {"type": "boolean", "required": true}
+        required: true
+      day: {"type": "integer", "required": true}
+    output:
+      type: "object"
+      properties:
+        counts:
+          type: "object"
+          properties:
+            new: {"type": "integer", "required": true}
+            qualified: {"type": "integer", "required": true}
+            proposal: {"type": "integer", "required": true}
+            won: {"type": "integer", "required": true}
+            lost: {"type": "integer", "required": true}
+          required: true
+        due:
+          type: "array"
+          items:
+            type: "object"
+            properties:
+              id: {"type": "string", "required": true}
+              owner: {"type": "string", "required": true}
+              stage: {"type": "string", "required": true}
+              overdueDays: {"type": "integer", "required": true}
+          required: true

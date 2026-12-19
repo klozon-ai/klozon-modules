@@ -8,6 +8,19 @@
 | [seo-audit](seo-audit/README.md) | 检查最多 100 个已发布页面的元数据 | content:page:read |
 | [lead-triage](lead-triage/README.md) | 依据匿名信号给出人工复核优先级 | triage:assess |
 | [funnel-review](funnel-review/README.md) | 用同批用户聚合数据计算转化与流失 | funnel:analyze |
+| [analytics](analytics/README.md) | 访客、会话、渠道、浏览量与转化率 | analytics:report |
+| [crm](crm/README.md) | 商机阶段、负责人、同意状态、跟进队列 | crm:update 或 crm:queue |
+| [cmo](cmo/README.md) | 渠道复盘、预算上限与实验建议 | cmo:plan |
+| [outreach](outreach/README.md) | 目标分群、退订过滤、冷却期、审批外联 | outreach:prepare |
+| [revenue](revenue/README.md) | 分币种实收、退款、费用与净额 | revenue:report |
+
+## 数据与交付边界
+
+SEO 和页面审核直接读取授权的站点样本。其余模块接收显式授权的 JSON，tests/ 提供可运行样例。会话由站点采集，外部流水由财务系统核定。模块不读取原始订单表，不猜测归因，也不自动购买广告。CRM 的保存和拓客发送可通过下列站点工作流接入，均需审批和独立配置。默认没有后台任务。
+
+- [CRM 写回](examples/workflows/crm-sync.yaml) 配合 [records](examples/connectors/records.yaml)，输入同 crm.update。接收端必须按记录 ID 和前一版本做条件写入，返回整数 version。
+- [主动拓客](examples/workflows/outreach-review.yaml) 配合 [delivery](examples/connectors/delivery.yaml)，输入匿名 candidates、day、segment、campaign 和 message。示例限制 10 人，冷却 14 天，无合格对象停止。发送方只接受审核后的匿名 ID、活动和文案，在渠道侧查询收件地址、复核授权与退订，按幂等键去重，返回 receipt。仅允许已授权来源，不抓取或群发陌生联系方式。
+- 复制选定工作流和对应连接器到站点后替换 example.invalid，按站点指定执行身份。执行方需 workflow:run、动作权限和 connector:records:call 或 connector:delivery:call。目标 URL 和凭证分别通过 worker 环境中 KLZ_CONNECTOR_RECORDS_URL、KLZ_CONNECTOR_RECORDS_TOKEN 或对应的 DELIVERY 变量配置。先用隔离环境验证。安装模块不会启用任何渠道。
 
 ## 在站点安装
 

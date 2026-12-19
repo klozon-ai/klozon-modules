@@ -1,0 +1,44 @@
+{
+  "action": "report",
+  "params": {
+    "sessions": [
+      {
+        "id": "s1",
+        "visitor": "v1",
+        "channel": "search",
+        "views": 1,
+        "converted": false
+      },
+      {
+        "id": "s2",
+        "visitor": "v1",
+        "channel": "direct",
+        "views": 3,
+        "converted": true
+      }
+    ]
+  },
+  "expected": {
+    "sessions": 2,
+    "visitors": 1,
+    "views": 4,
+    "converted": 1,
+    "bounced": 1,
+    "conversion": 0.5,
+    "bounce": 0.5,
+    "channels": [
+      {
+        "channel": "search",
+        "sessions": 1,
+        "converted": 0,
+        "rate": 0
+      },
+      {
+        "channel": "direct",
+        "sessions": 1,
+        "converted": 1,
+        "rate": 1
+      }
+    ]
+  }
+}

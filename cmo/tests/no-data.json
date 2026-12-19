@@ -1,0 +1,30 @@
+{
+  "action": "plan",
+  "params": {
+    "campaigns": [
+      {
+        "id": "a",
+        "sessions": 0,
+        "orders": 0,
+        "spend": 0,
+        "revenue": 0,
+        "cap": 80
+      }
+    ],
+    "budget": 80,
+    "currency": "USD",
+    "minimumSessions": 10
+  },
+  "expected": {
+    "currency": "USD",
+    "remaining": 80,
+    "plan": [
+      {
+        "id": "a",
+        "decision": "measure",
+        "allocation": 0,
+        "cap": 80
+      }
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "action": "prepare",
+  "params": {
+    "campaign": "spring",
+    "message": "Join the demo",
+    "segment": "trial",
+    "day": 20,
+    "cooldown": 7,
+    "limit": 2,
+    "candidates": [
+      {
+        "id": "p1",
+        "segment": "closed",
+        "optIn": true,
+        "suppressed": false
+      }
+    ]
+  },
+  "expected": {
+    "campaign": "spring",
+    "message": "Join the demo",
+    "selected": [],
+    "excluded": 1
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "action": "update",
+  "params": {
+    "record": {
+      "id": "r1",
+      "owner": "team",
+      "stage": "new",
+      "version": 0,
+      "updatedDay": 1,
+      "nextDay": 2,
+      "consent": true
+    },
+    "stage": "qualified",
+    "owner": "rep",
+    "day": 2,
+    "nextDay": 4,
+    "consent": true
+  },
+  "expected": {
+    "id": "r1",
+    "owner": "rep",
+    "stage": "qualified",
+    "version": 1,
+    "updatedDay": 2,
+    "nextDay": 4,
+    "consent": true
+  }
+}
