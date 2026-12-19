@@ -55,7 +55,7 @@ klz run seo-audit.audit
 
 [review-cycle](examples/workflows/review-cycle.yaml) 在 scan 步骤把已声明的 sampled 数值记录为 sampledPages，单位 pages。它反映检查覆盖量。判断自然流量或转化变化还要使用授权的独立观测数据。采集声明保存在站点工作流，已有安装不会自动修改。变更摘要后重新审核调度。
 
-用有 workflow:observe 的身份运行 `klz runs history <id>`、`klz runs metrics --run <id> --summary`。由有 workflow:measure 的独立记录者给已完成的运行补录经过核实的后续观测，按来源和时间窗使用稳定的事件键。仅记录数值，不提交客户标识、联系方式或原始订单。引擎需已应用迁移 0014。
+用有 workflow:observe 的身份运行 `klz runs history <id>`、`klz runs metrics --run <id> --summary`。由有 workflow:measure 的独立记录者给已完成的运行补录经过核实的后续观测，按来源和时间窗使用稳定的事件键。仅记录数值，不提交客户标识、联系方式或原始订单。引擎需已应用迁移 0015。
 
 ## 多站点示例
 
@@ -72,6 +72,12 @@ klz fleet run review-cycle --site alpha --key trial-001 --dry-run
 
 ## 执行前检查
 
-工作流示例使用 workflows 2 的 inputs 契约。先查看 `klz version --format json` 和 `klz workflow list --format json`。用声明的执行身份运行 `klz workflow check <name>`，核对独立审批人、接单人、连接器和预算。未配置目标或凭证时，安装与静态检查可以完成，外部流程不得入队。dry-run 不会发出网络请求。更改输入定义后重新审阅计划，原审批不得沿用。
+工作流示例使用 workflows 3 的输入和协作契约。先查看 `klz version --format json` 和 `klz workflow list --format json`。用声明的执行身份运行 `klz workflow check <name>`，核对独立审批人、接单人、连接器和预算。未配置目标或凭证时，安装与静态检查可以完成，外部流程不得入队。dry-run 不会发出网络请求。更改输入定义后重新审阅计划，原审批不得沿用。
 
 打包脚本使用独立短期身份、example.invalid 测试绑定和拒绝审批验证交接，不会向业务渠道发送请求。
+
+## 并行协作
+
+[team-review](examples/workflows/team-review.yaml) 是可复制到站点的工作流。要求 collaboration 1。coordinator 持 workflow:read 和 workflow:run。editor、verifier、writer 分别使用独立的 workflow:task 凭证。independent-reviewer 只需 workflow:approve。所有名称与职责均可在站点修改。
+
+先用 coordinator 执行 `klz workflow check team-review`，核对 delegations、预算和参与者，再试算 `klz workflow run team-review --key trial -p brief=sample -p source=ref --dry-run`。经批准后由外部 Agent 分别领取任务，审批人分别核验派发内容和交付结果。writer 只接收通过验收的两个字段。流程在汇总结果验收后结束，不会自动发布或外发。

@@ -62,6 +62,12 @@ def verify_agent(binary, site, run):
         host.stdin.close()
         assert host.wait(timeout=10) == 0
 
+    def as_worker(*args, identity):
+        p = subprocess.run([binary, *args, "--format", "json"], cwd=site, env=identity,
+                               text=True, capture_output=True)
+        assert p.returncode == 0, args[:2]
+        return json.loads(p.stdout)["data"]
+
     # Exercise each writeback up to the independent decision; never send a request.
     reviewer = register("independent-reviewer", ["workflow:approve"])
     for module, action, case, workflow, connector in [
@@ -72,22 +78,16 @@ def verify_agent(binary, site, run):
         key = "KLZ_CONNECTOR_" + connector.upper()
         env[key + "_URL"] = "https://example.invalid/" + ("approved-outreach" if module == "outreach" else "compare-and-save")
         env[key + "_TOKEN"] = "synthetic-binding"
-        def as_worker(*args, identity=env):
-            p = subprocess.run([binary, *args, "--format", "json"], cwd=site, env=identity,
-                               text=True, capture_output=True)
-            assert p.returncode == 0, args[:2]
-            return json.loads(p.stdout)["data"]
-
         item = fixture(module, case)
         flags = []
         for key, value in item["params"].items():
             if key in ("limit", "cooldown"):
                 continue
             flags.extend(["-p", key + "=" + (value if isinstance(value, str) else json.dumps(value))])
-        assert as_worker("workflow", "check", workflow)[0]["ready"]
-        job = as_worker("workflow", "run", workflow, "--key", "test", *flags)["id"]
-        assert as_worker("runs", "work", "--once")[job] == "queued"
-        assert as_worker("runs", "work", "--once")[job] == "approval"
+        assert as_worker("workflow", "check", workflow, identity=env)[0]["ready"]
+        job = as_worker("workflow", "run", workflow, "--key", "test", *flags, identity=env)["id"]
+        assert as_worker("runs", "work", "--once", identity=env)[job] == "queued"
+        assert as_worker("runs", "work", "--once", identity=env)[job] == "approval"
         proposal, = as_worker("approval", "list", identity=reviewer)
         assert proposal["id"] == job
         outbound = proposal["proposal"]["params"]
@@ -96,7 +96,34 @@ def verify_agent(binary, site, run):
         else:
             assert outbound["record"] == item["expected"]
         as_worker("approval", "reject", job, "--confirm", proposal["approval"], identity=reviewer)
-        assert as_worker("runs", "show", job)["phase"] == "rejected"
+        assert as_worker("runs", "show", job, identity=env)["phase"] == "rejected"
+    coordinator = register("coordinator", ["workflow:read", "workflow:run"])
+    members = {name: register(name, ["workflow:task"]) for name in ("editor", "verifier", "writer")}
+    plan, = as_worker("workflow", "check", "team-review", identity=coordinator)
+    assert plan["ready"] and plan["delegations"][0]["agents"] == ["editor", "verifier"]
+    job = as_worker("workflow", "run", "team-review", "--key", "team", "-p", "brief=sample",
+                    "-p", "source=ref", identity=coordinator)["id"]
+    def approve(stage):
+        row, = as_worker("approval", "list", identity=reviewer)
+        assert row["id"] == job and row["proposal"]["stage"] == stage
+        as_worker("approval", "approve", job, "--confirm", row["approval"], identity=reviewer)
+
+    for batch in ({"editor": "draft", "verifier": {"finding": "verified"}}, {"writer": "summary"}):
+        assert as_worker("runs", "work", "--once", identity=coordinator)[job] == "approval"
+        approve("dispatch")
+        assert as_worker("runs", "work", "--once", identity=coordinator)[job] == "task"
+        for name, value in batch.items():
+            lease = as_worker("runs", "claim", job, identity=members[name])
+            expected = {"editor": {"brief": "sample"}, "verifier": {"source": "ref"},
+                        "writer": {"copy": "draft", "evidence": "verified"}}
+            assert lease["input"] == expected[name]
+            answer = site / "response.json"
+            answer.write_text(json.dumps(value))
+            as_worker("runs", "complete", job, "--claim", lease["claim"], "--file", answer,
+                      identity=members[name])
+        approve("acceptance")
+    assert as_worker("runs", "show", job, identity=coordinator)["phase"] == "done"
+    print("Parallel team review and scoped handoff verified")
     print("Seven domains verified via scoped MCP. Both external proposals rejected before delivery.")
 
 

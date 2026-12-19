@@ -1,0 +1,27 @@
+schemaVersion: 1
+name: team-review
+agent: coordinator
+budget: 5
+inputs:
+  brief: {type: string, required: true}
+  source: {type: string, required: true}
+steps:
+  - id: review
+    reviewer: independent-reviewer
+    parallel:
+      editor:
+        params: {brief: "${input.brief}"}
+        output: {type: string}
+      verifier:
+        params: {source: "${input.source}"}
+        output:
+          type: object
+          properties:
+            finding: {type: string, required: true}
+  - id: summary
+    reviewer: independent-reviewer
+    task: writer
+    params:
+      copy: "${review.editor}"
+      evidence: "${review.verifier.finding}"
+    output: {type: string}
