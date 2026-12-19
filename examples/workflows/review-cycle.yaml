@@ -7,6 +7,8 @@ timezone: Asia/Shanghai
 steps:
   - id: scan
     run: page-review.audit
+    metrics:
+      sampledPages: {path: sampled, unit: pages}
     params: {maxTitle: 60}
   - id: copy
     task: editor

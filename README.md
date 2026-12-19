@@ -48,3 +48,9 @@ klz run seo-audit.audit
 - 每周一上海时间 9 点检查至多 100 条已发布页面，将样本数和发现项交给 editor。编辑在有明确需求时返回新页面的 slug、title、summary，必须使用未占用的 slug。没有合适选题时请审批人拒绝派单或执行者取消运行。
 - site-worker 使用站点范围的 drafter 身份，需 workflow:read、workflow:run 和激活时的 workflow:schedule。editor 需 workflow:task，另一名审批人需 workflow:approve。派单和创建草稿分别审批，全程不会发布。
 - 先运行 `klz workflow check`、`klz workflow run review-cycle --key trial-1`。使用 `klz runs work --once` 逐步推进，审批人通过 `klz approval list` 核对提案，editor 从 `klz runs tasks` 领取任务。试验通过后再由执行身份预览 `klz schedule enable review-cycle --dry-run`，确认摘要后单独启用并常驻 worker。
+
+## 运行记录与实际效果
+
+[review-cycle](examples/workflows/review-cycle.yaml) 在 scan 步骤把已声明的 sampled 数值记录为 sampledPages，单位 pages。它反映检查覆盖量。判断自然流量或转化变化还要使用授权的独立观测数据。采集声明保存在站点工作流，已有安装不会自动修改。变更摘要后重新审核调度。
+
+用有 workflow:observe 的身份运行 `klz runs history <id>`、`klz runs metrics --run <id> --summary`。由有 workflow:measure 的独立记录者给已完成的运行补录经过核实的后续观测，按来源和时间窗使用稳定的事件键。仅记录数值，不提交客户标识、联系方式或原始订单。引擎需已应用迁移 0014。
