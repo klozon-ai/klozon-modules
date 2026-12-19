@@ -193,17 +193,17 @@ def main():
         for category in ("connectors","workflows"):
             shutil.copytree(ROOT/"examples"/category, consumer/category, dirs_exist_ok=True)
         assert len(run(consumer,"workflow","list")) >= 3
-        baseline = run(consumer, "schema", "impact", "--gate")
+        baseline = run(consumer, "change", "plan", "--gate")
         assert baseline["gatePassed"] and baseline["actions"]
         candidate = consumer / "changes" / "adapt"
         shutil.copytree(consumer / "schemas", candidate / "schemas")
         page = candidate / "schemas" / "page.yaml"
         page.write_text(page.read_text().replace("\nfields:\n", "\nfields:\n  extra: {type: string, required: true}\n", 1))
-        report = run(consumer, "schema", "impact", "adapt")
+        report = run(consumer, "change", "plan", "adapt")
         affected = {row["action"]: row for row in report["actions"]}
         assert "page.extra" in str(affected["page-review.propose"]["issues"])
         assert any(row["name"] == "review-cycle" and row["state"] == "blocked" for row in report["workflows"])
-        assert run(consumer, "schema", "impact", "--gate") == baseline
+        assert run(consumer, "change", "plan", "--gate") == baseline
         print("Catalog impact and source isolation verified")
         assert not run(consumer,"schedule","list")
         run(consumer, "check")

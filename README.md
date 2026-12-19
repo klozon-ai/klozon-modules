@@ -55,7 +55,7 @@ klz run seo-audit.audit
 
 [review-cycle](examples/workflows/review-cycle.yaml) 在 scan 步骤把已声明的 sampled 数值记录为 sampledPages，单位 pages。它反映检查覆盖量。判断自然流量或转化变化还要使用授权的独立观测数据。采集声明保存在站点工作流，已有安装不会自动修改。变更摘要后重新审核调度。
 
-用有 workflow:observe 的身份运行 `klz runs history <id>`、`klz runs metrics --run <id> --summary`。由有 workflow:measure 的独立记录者给已完成的运行补录经过核实的后续观测，按来源和时间窗使用稳定的事件键。仅记录数值，不提交客户标识、联系方式或原始订单。引擎需已应用迁移 0015。
+用有 workflow:observe 的身份运行 `klz runs history <id>`、`klz runs metrics --run <id> --summary`。由有 workflow:measure 的独立记录者给已完成的运行补录经过核实的后续观测，按来源和时间窗使用稳定的事件键。仅记录数值，不提交客户标识、联系方式或原始订单。引擎需已应用迁移 0016。
 
 ## 多站点示例
 
@@ -82,7 +82,7 @@ klz fleet run review-cycle --site alpha --key trial-001 --dry-run
 
 先用 coordinator 执行 `klz workflow check team-review`，核对 delegations、预算和参与者，再试算 `klz workflow run team-review --key trial -p brief=sample -p source=ref --dry-run`。经批准后由外部 Agent 分别领取任务，审批人分别核验派发内容和交付结果。writer 只接收通过验收的两个字段。流程在汇总结果验收后结束，不会自动发布或外发。
 
-持续运行 team-review 时，每个接单宿主独立循环执行 `klz runs tasks --available --wait 30 --format json`，审核宿主使用 `klz approval list --wait 30 --format json`。coordinator 用 `klz runs status --format json` 查看 handoffs。等待超时返回空数组，收到任务后仍需独立认领。审核积压不会触发自动批准。
+持续运行 team-review 时，每个接单宿主独立循环执行 `klz runs tasks --available --wait 30 --format json`，审核宿主使用 `klz approval list --wait 30 --format json`。coordinator 用 `klz status --format json` 查看 handoffs。等待超时返回空数组，收到任务后仍需独立认领。审核积压不会触发自动批准。
 
 ## 条件派发示例
 
@@ -90,4 +90,8 @@ klz fleet run review-cycle --site alpha --key trial-001 --dry-run
 
 ## 站点契约适配
 
-先执行 `klz schema impact --format json`。在站点 changes/revise/schemas 放入完整候选模型，将受影响的本地模块复制到 changes/revise/modules 下同名目录。运行 `klz schema impact revise --gate --format json`。按 actions 中的 issues 修订 read.expect、视图参数、草稿必填输出和测试。保留本地脚本改动。用隔离站点执行模块样例和工作流检查，再按审批计划切换。
+先执行 `klz change plan --format json`。在站点 changes/revise/schemas 放入完整候选模型，将受影响的本地模块复制到 changes/revise/modules 下同名目录。运行 `klz change plan revise --gate --format json`。按 actions 中的 issues 修订 read.expect、视图参数、草稿必填输出和测试。保留本地脚本改动。用隔离站点执行模块样例和工作流检查，再按审批计划切换。
+
+## 常驻消费
+
+[通用 Agent 宿主](services/agent-host/README.md) 独立运行。适配器可选择任意模型或本地处理器，按 JSON 协议交付。确认可用性时分别检查调度、worker、接单进程、首次真实交付和人工验收。

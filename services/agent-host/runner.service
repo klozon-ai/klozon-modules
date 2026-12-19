@@ -1,0 +1,20 @@
+[Unit]
+Description=Klozon scoped workflow worker
+After=network-online.target
+
+[Service]
+Type=simple
+User=klz-runner
+WorkingDirectory=/srv/site
+EnvironmentFile=/etc/klz/runner.env
+ExecStart=/usr/local/bin/klz runs work --strict
+Restart=on-failure
+RestartSec=15
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/srv/site/data
+
+[Install]
+WantedBy=multi-user.target

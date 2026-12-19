@@ -12,7 +12,7 @@ go build -o /path/to/bin/klz-shop ./cmd/klz-shop
 go test ./...
 ```
 
-1. 用操作契约 2 的引擎创建全新 ecommerce-store 站点或在全新目标执行部署引导，确保已有站点配置、核心迁移和商品契约。与内容 API 共用本站数据库，使用独立的 svc_shop_ 表。商品读取仍以已发布站点数据为准。
+1. 用操作契约 3 的引擎创建全新 ecommerce-store 站点或在全新目标执行部署引导，确保已有站点配置、核心迁移和商品契约。与内容 API 共用本站数据库，使用独立的 svc_shop_ 表。商品读取仍以已发布站点数据为准。
 2. 在目标站点目录运行命令，也可指定 --dir 和 --env。每个命令都需要宿主进程的 KLZ_TOKEN，可用 KLZ_AGENT 绑定身份。不会从站点 .env 自动读取管理员令牌。所有 CLI 响应使用 JSON。部署人员单独签发短期 db:migrate 凭证，授权非管理员时需 --allow-platform。用该身份运行 klz-shop migrate，验证结果后撤销迁移凭证。
 3. 为服务进程签发独立的 shop:serve 凭证，设置 SHOP_SESSION_SECRET，启动 klz-shop serve。默认绑定 127.0.0.1:8181，严格模式默认开启。SHOP_SESSION_TTL 可选，默认 24h。服务启动验证身份和库中的唯一站点绑定。长驻进程的凭证变更后应重启。会员 API 使用独立的会员会话。服务进程与前端均不得继承平台管理员凭证。
 4. 前端服务端的 SHOP_API_URL 指向该服务。内容和意向表单继续使用 KLOZON_BASE_URL。客户端单独安装 @klozon-ai/storefront，将 baseUrl 指向交易服务。只允许受信任的 HTTPS 地址或本地 HTTP 回环。
