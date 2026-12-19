@@ -1,0 +1,13 @@
+schemaVersion: 1
+sites:
+  - site: alpha
+    root: ./sites/alpha
+    agent: site-worker
+    prefix: ALPHA
+    groups: [review]
+  - site: beta
+    root: ./sites/beta
+    agent: site-worker
+    prefix: BETA
+    groups: [review]
+    readOnly: true

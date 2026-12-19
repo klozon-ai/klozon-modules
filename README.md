@@ -54,3 +54,16 @@ klz run seo-audit.audit
 [review-cycle](examples/workflows/review-cycle.yaml) 在 scan 步骤把已声明的 sampled 数值记录为 sampledPages，单位 pages。它反映检查覆盖量。判断自然流量或转化变化还要使用授权的独立观测数据。采集声明保存在站点工作流，已有安装不会自动修改。变更摘要后重新审核调度。
 
 用有 workflow:observe 的身份运行 `klz runs history <id>`、`klz runs metrics --run <id> --summary`。由有 workflow:measure 的独立记录者给已完成的运行补录经过核实的后续观测，按来源和时间窗使用稳定的事件键。仅记录数值，不提交客户标识、联系方式或原始订单。引擎需已应用迁移 0014。
+
+## 多站点示例
+
+[示例清单](examples/fleet.yaml) 应复制到受信任的运维目录，按实际站点修改路径。分别在两站检查和适配 review-cycle 工作流，使用独立的 site-worker 身份、凭证和连接器。清单中的 beta 仅供检查，无法通过该清单执行任务。
+
+```sh
+klz fleet list
+klz fleet doctor --group review
+klz fleet workflows --group review
+klz fleet run review-cycle --site alpha --key trial-001 --dry-run
+```
+
+先在各站独立核对模块来源、字段和审批人。清单不会随模块归档安装，也不会授权、修改源码或激活触发器。仅对明确授权的站点确认执行。多站点读取指标时按站点、工作流摘要和单位分别解释结果。
