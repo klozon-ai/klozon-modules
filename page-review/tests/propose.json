@@ -1,0 +1,5 @@
+{
+  "action": "propose",
+  "params": {"slug": "example", "title": " Example ", "summary": " Demo "},
+  "expected": {"slug": "example", "title": "Example", "summary": "Demo"}
+}

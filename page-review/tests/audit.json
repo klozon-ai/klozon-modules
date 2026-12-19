@@ -1,0 +1,15 @@
+{
+  "action": "audit",
+  "params": {"maxTitle": 6},
+  "rows": [
+    {"slug": "home", "title": "Home", "summary": " "},
+    {"slug": "contact", "title": "Contact", "summary": "Reach us."}
+  ],
+  "expected": {
+    "sampled": 2,
+    "findings": [
+      {"slug": "home", "reason": "missing-summary"},
+      {"slug": "contact", "reason": "long-title"}
+    ]
+  }
+}
