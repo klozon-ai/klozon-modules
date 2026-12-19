@@ -1,0 +1,33 @@
+schemaVersion: 1
+name: funnel-review
+version: 1.0.0
+engine: ">=0.1.0"
+description: "Conversion funnel · 按同一批用户的分阶段人数分析转化和流失"
+actions:
+  analyze:
+    permission: funnel:analyze
+    input:
+      stages:
+        type: array
+        required: true
+        items:
+          type: object
+          properties:
+            name: {type: string, required: true}
+            count: {type: integer, required: true}
+    entry: scripts/analyze.js
+    output:
+      type: object
+      properties:
+        measurable: {type: boolean, required: true}
+        conversion: {type: number}
+        steps:
+          type: array
+          required: true
+          items:
+            type: object
+            properties:
+              from: {type: string, required: true}
+              to: {type: string, required: true}
+              lost: {type: integer, required: true}
+              conversion: {type: number}

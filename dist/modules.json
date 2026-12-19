@@ -1,0 +1,284 @@
+{
+  "schemaVersion": 1,
+  "modules": [
+    {
+      "name": "funnel-review",
+      "version": "1.0.0",
+      "engine": "\u003e=0.1.0",
+      "description": "Conversion funnel · 按同一批用户的分阶段人数分析转化和流失",
+      "file": "funnel-review.tgz",
+      "integrity": "sha256:19a1e176541e6a58cca98d61f02546eeedc5e8aac6243aa39b0c1b3bcae7803f",
+      "actions": {
+        "analyze": {
+          "permission": "funnel:analyze",
+          "input": {
+            "stages": {
+              "type": "array",
+              "required": true,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "required": true
+                  },
+                  "name": {
+                    "type": "string",
+                    "required": true
+                  }
+                }
+              }
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "conversion": {
+                "type": "number"
+              },
+              "measurable": {
+                "type": "boolean",
+                "required": true
+              },
+              "steps": {
+                "type": "array",
+                "required": true,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "conversion": {
+                      "type": "number"
+                    },
+                    "from": {
+                      "type": "string",
+                      "required": true
+                    },
+                    "lost": {
+                      "type": "integer",
+                      "required": true
+                    },
+                    "to": {
+                      "type": "string",
+                      "required": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "entry": "scripts/analyze.js"
+        }
+      }
+    },
+    {
+      "name": "lead-triage",
+      "version": "1.0.0",
+      "engine": "\u003e=0.1.0",
+      "description": "CRM lead triage · 仅按授权提供的匿名意向信号给出线索复核顺序",
+      "file": "lead-triage.tgz",
+      "integrity": "sha256:07565310b070332240e334e03b156568f63aeb3ec132e6818b295c0440a4dcbb",
+      "actions": {
+        "assess": {
+          "permission": "triage:assess",
+          "input": {
+            "consent": {
+              "type": "boolean",
+              "required": true
+            },
+            "hasTimeline": {
+              "type": "boolean",
+              "required": true
+            },
+            "requestedDemo": {
+              "type": "boolean",
+              "required": true
+            },
+            "requestedQuote": {
+              "type": "boolean",
+              "required": true
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "priority": {
+                "type": "string",
+                "required": true
+              },
+              "signals": {
+                "type": "array",
+                "required": true,
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "entry": "scripts/assess.js"
+        }
+      }
+    },
+    {
+      "name": "page-review",
+      "version": "1.0.0",
+      "engine": "\u003e=0.1.0",
+      "description": "Review a sample of published page titles and summaries",
+      "file": "page-review.tgz",
+      "integrity": "sha256:0cbefe6347c1dfb078570b6d0b143b0c0640e3280a4b4aa5f569ca64c2192c0d",
+      "actions": {
+        "audit": {
+          "description": "Flag missing summaries and long titles in the first 100 pages",
+          "permission": "content:page:read",
+          "input": {
+            "maxTitle": {
+              "type": "integer"
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "findings": {
+                "type": "array",
+                "required": true,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "required": true
+                    },
+                    "slug": {
+                      "type": "string",
+                      "required": true
+                    }
+                  }
+                }
+              },
+              "sampled": {
+                "type": "integer",
+                "required": true
+              }
+            }
+          },
+          "read": {
+            "expect": {
+              "title": "string"
+            },
+            "type": "page",
+            "fields": [
+              "slug",
+              "title",
+              "summary"
+            ],
+            "limit": 100
+          },
+          "entry": "scripts/audit.js"
+        },
+        "propose": {
+          "description": "Create an unpublished page from reviewed copy",
+          "permission": "content:page:write",
+          "input": {
+            "slug": {
+              "type": "string",
+              "required": true
+            },
+            "summary": {
+              "type": "string",
+              "required": true
+            },
+            "title": {
+              "type": "string",
+              "required": true
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string",
+                "required": true
+              },
+              "summary": {
+                "type": "string",
+                "required": true
+              },
+              "title": {
+                "type": "string",
+                "required": true
+              }
+            }
+          },
+          "entry": "scripts/propose.js",
+          "draft": "page"
+        }
+      }
+    },
+    {
+      "name": "seo-audit",
+      "version": "1.0.0",
+      "engine": "\u003e=0.1.0",
+      "description": "SEO metadata audit · 页面标题和描述缺失、过长与重复检查",
+      "file": "seo-audit.tgz",
+      "integrity": "sha256:7500629d967612964d94f9723b80b4ed8433ea2327ff2894ee22464675da447a",
+      "actions": {
+        "audit": {
+          "permission": "content:page:read",
+          "input": {
+            "maxDescription": {
+              "type": "integer"
+            },
+            "maxTitle": {
+              "type": "integer"
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "findings": {
+                "type": "array",
+                "required": true,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "issues": {
+                      "type": "array",
+                      "required": true,
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "slug": {
+                      "type": "string",
+                      "required": true
+                    }
+                  }
+                }
+              },
+              "sampled": {
+                "type": "integer",
+                "required": true
+              }
+            }
+          },
+          "read": {
+            "expect": {
+              "seoDescription": "text",
+              "seoTitle": "string",
+              "title": "string"
+            },
+            "type": "page",
+            "fields": [
+              "slug",
+              "title",
+              "summary",
+              "seoTitle",
+              "seoDescription"
+            ],
+            "limit": 100
+          },
+          "entry": "scripts/audit.js"
+        }
+      }
+    }
+  ]
+}

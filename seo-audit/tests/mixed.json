@@ -1,0 +1,1 @@
+{"action":"audit","params":{"maxTitle":3},"rows":[{"slug":"a","title":"one"},{"slug":"b","seoTitle":" ONE ","summary":"ok"},{"slug":"c","title":"中文标题","seoDescription":"other"}],"expected":{"sampled":3,"findings":[{"slug":"a","issues":["duplicate-title","missing-description"]},{"slug":"b","issues":["duplicate-title"]},{"slug":"c","issues":["long-title"]}]}}

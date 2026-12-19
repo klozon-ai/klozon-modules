@@ -1,0 +1,19 @@
+schemaVersion: 1
+name: lead-triage
+version: 1.0.0
+engine: ">=0.1.0"
+description: "CRM lead triage · 仅按授权提供的匿名意向信号给出线索复核顺序"
+actions:
+  assess:
+    permission: triage:assess
+    input:
+      consent: {type: boolean, required: true}
+      requestedDemo: {type: boolean, required: true}
+      requestedQuote: {type: boolean, required: true}
+      hasTimeline: {type: boolean, required: true}
+    entry: scripts/assess.js
+    output:
+      type: object
+      properties:
+        priority: {type: string, required: true}
+        signals: {type: array, required: true, items: {type: string}}

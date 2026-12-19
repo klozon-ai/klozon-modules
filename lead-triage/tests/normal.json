@@ -1,0 +1,15 @@
+{
+  "action": "assess",
+  "params": {
+    "consent": true,
+    "requestedDemo": false,
+    "requestedQuote": true,
+    "hasTimeline": false
+  },
+  "expected": {
+    "priority": "normal",
+    "signals": [
+      "quote"
+    ]
+  }
+}

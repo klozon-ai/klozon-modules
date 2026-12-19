@@ -1,0 +1,37 @@
+{
+  "action": "analyze",
+  "params": {
+    "stages": [
+      {
+        "name": "a",
+        "count": 100
+      },
+      {
+        "name": "b",
+        "count": 20
+      },
+      {
+        "name": "c",
+        "count": 5
+      }
+    ]
+  },
+  "expected": {
+    "measurable": true,
+    "conversion": 0.05,
+    "steps": [
+      {
+        "from": "a",
+        "to": "b",
+        "lost": 80,
+        "conversion": 0.2
+      },
+      {
+        "from": "b",
+        "to": "c",
+        "lost": 15,
+        "conversion": 0.25
+      }
+    ]
+  }
+}
