@@ -1,0 +1,30 @@
+schemaVersion: 1
+name: outcome-review
+agent: analyst
+budget: 1
+limits: {dailyUnits: 10, monthlyUnits: 100, concurrent: 1}
+inputs:
+  baseline: {type: number, required: true}
+  current: {type: number, required: true}
+  target: {type: number, required: true}
+  direction: {type: string, required: true}
+  stopLoss: {type: number, required: true}
+  minimumSamples: {type: integer, required: true}
+  beforeCount: {type: integer, required: true}
+  afterCount: {type: integer, required: true}
+  evidence: {type: string, required: true}
+steps:
+  - id: compare
+    run: outcome-review.compare
+    metrics:
+      movement: {path: delta, unit: points}
+    params:
+      baseline: "${input.baseline}"
+      current: "${input.current}"
+      target: "${input.target}"
+      direction: "${input.direction}"
+      stopLoss: "${input.stopLoss}"
+      minimumSamples: "${input.minimumSamples}"
+      beforeCount: "${input.beforeCount}"
+      afterCount: "${input.afterCount}"
+      evidence: "${input.evidence}"

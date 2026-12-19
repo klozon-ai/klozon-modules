@@ -1,0 +1,29 @@
+schemaVersion: 1
+name: outcome-review
+version: 1.0.0
+engine: ">=0.1.0"
+actions:
+  compare:
+    permission: review:compare
+    entry: scripts/compare.js
+    input:
+      baseline: {type: number, required: true}
+      current: {type: number, required: true}
+      target: {type: number, required: true}
+      direction: {type: string, required: true}
+      stopLoss: {type: number, required: true}
+      minimumSamples: {type: integer, required: true}
+      beforeCount: {type: integer, required: true}
+      afterCount: {type: integer, required: true}
+      evidence: {type: string, required: true}
+    output:
+      type: object
+      properties:
+        baseline: {type: number, required: true}
+        current: {type: number, required: true}
+        target: {type: number, required: true}
+        delta: {type: number, required: true}
+        decision: {type: string, required: true}
+        evidence: {type: string, required: true}
+        approvalRequired: {type: boolean, required: true}
+        next: {type: string, required: true}

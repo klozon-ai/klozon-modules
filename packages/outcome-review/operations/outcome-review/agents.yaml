@@ -1,0 +1,11 @@
+# Suggested grants only. Adapt the site and type boundaries separately.
+agents:
+  - name: observer
+    role: reader
+    extraPermissions: [workflow:observe]
+  - name: analyst
+    role: reader
+    extraPermissions: [workflow:read, workflow:run, review:compare, artifact:write, artifact:read]
+  - name: reviewer
+    role: reader
+    extraPermissions: [artifact:read]

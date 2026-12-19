@@ -1,0 +1,15 @@
+{
+  "objective": "Evaluate one change over two complete weeks",
+  "workflow": "review-cycle",
+  "metric": "sampledPages",
+  "unit": "pages",
+  "step": "scan",
+  "aggregation": "mean",
+  "direction": "increase",
+  "target": 10,
+  "minimumSamples": 2,
+  "windowDays": 7,
+  "stopLoss": 5,
+  "allowedActions": ["propose"],
+  "decisionOwner": "reviewer"
+}

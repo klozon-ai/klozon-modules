@@ -1,0 +1,24 @@
+{
+  "action": "compare",
+  "params": {
+    "baseline": 7,
+    "current": 8,
+    "target": 10,
+    "direction": "increase",
+    "stopLoss": 5,
+    "minimumSamples": 2,
+    "beforeCount": 2,
+    "afterCount": 2,
+    "evidence": "example"
+  },
+  "expected": {
+    "baseline": 7,
+    "current": 8,
+    "target": 10,
+    "delta": 1,
+    "decision": "propose",
+    "evidence": "example",
+    "approvalRequired": true,
+    "next": "Submit one reversible intervention for review"
+  }
+}

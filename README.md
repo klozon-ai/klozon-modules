@@ -55,7 +55,7 @@ klz run seo-audit.audit
 
 [review-cycle](examples/workflows/review-cycle.yaml) 在 scan 步骤把已声明的 sampled 数值记录为 sampledPages，单位 pages。它反映检查覆盖量。判断自然流量或转化变化还要使用授权的独立观测数据。采集声明保存在站点工作流，已有安装不会自动修改。变更摘要后重新审核调度。
 
-用有 workflow:observe 的身份运行 `klz runs history <id>`、`klz runs metrics --run <id> --summary`。由有 workflow:measure 的独立记录者给已完成的运行补录经过核实的后续观测，按来源和时间窗使用稳定的事件键。仅记录数值，不提交客户标识、联系方式或原始订单。引擎需已应用迁移 0016。
+用有 workflow:observe 的身份运行 `klz runs history <id>`、`klz runs metrics --run <id> --summary`。由有 workflow:measure 的独立记录者给已完成的运行补录经过核实的后续观测，按来源和时间窗使用稳定的事件键。仅记录数值，不提交客户标识、联系方式或原始订单。引擎需已应用迁移 0017。
 
 ## 多站点示例
 
@@ -95,3 +95,7 @@ klz fleet run review-cycle --site alpha --key trial-001 --dry-run
 ## 常驻消费
 
 [通用 Agent 宿主](services/agent-host/README.md) 独立运行。适配器可选择任意模型或本地处理器，按 JSON 协议交付。确认可用性时分别检查调度、worker、接单进程、首次真实交付和人工验收。
+
+## 可编辑目标复盘包
+
+[示例清单](packages/outcome-review/package.yaml) 和[岗位流程](packages/outcome-review/operations/outcome-review/SKILL.md)可复制到站点修改。用 `klz add /path/to/packages/outcome-review --dry-run` 预览并确认生成候选，再按 change 流程验证和交付。站点自行配置目标、授权、观察数据源及监督计划。仅输出建议，禁止自动投放、发布或联系用户。

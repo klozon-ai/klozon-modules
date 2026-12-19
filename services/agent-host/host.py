@@ -50,6 +50,7 @@ class Host:
         self.env = {k: v for k, v in os.environ.items() if k in
                     ("PATH", "HOME", "SYSTEMROOT", "TMPDIR", "TEMP", "KLZ_TOKEN", "KLZ_AGENT",
                      "KLZ_STRICT", "KLZ_CONFIG", "KLZ_ENV", "KLZ_AUTOMATION_TASK_LEASE")}
+        self.env.update({k:v for k,v in os.environ.items() if k.startswith("KLZ_ARTIFACT_")})
         if not self.env.get("KLZ_AGENT") or not self.env.get("KLZ_TOKEN"):
             raise ValueError("the host needs its own KLZ_AGENT and KLZ_TOKEN")
         self.pending = self.state / "pending.json"
@@ -117,6 +118,11 @@ class Host:
         with tempfile.TemporaryDirectory() as d:
             answer = Path(d) / "answer.json"
             request = Path(d) / "input.json"
+            if self.opts.read_artifact:
+                ref = body["input"]["artifactId"]
+                if not isinstance(ref, str) or not ref or ref.startswith("-"):
+                    raise ValueError("invalid artifact reference")
+                body["attachment"] = self.cli("artifact", "get", ref, "--out", Path(d)/"input.bin")
             request.write_text(json.dumps(body))
             with request.open("rb") as src, answer.open("wb") as dst:
                 proc = subprocess.Popen(self.opts.adapter, env=env, cwd=d, stdin=src, stdout=dst,
@@ -141,6 +147,21 @@ class Host:
                 self.transition("fail", job, receipt=receipt)
                 outcome = "reported_failure"
             elif proc.returncode == 0 and answer.stat().st_size <= self.opts.max_bytes:
+                if self.opts.artifact_name:
+                    result = json.loads(answer.read_bytes())
+                    if not isinstance(result, dict) or "artifactId" in result:
+                        raise ValueError("expected object without artifactId")
+                    self.cli("runs", "heartbeat", job, receipt=receipt)
+                    upload = ["artifact","put","--run",job,"--step",body["step"],
+                              "--name",self.opts.artifact_name,"--file",Path(d)/"artifact.bin"]
+                    for peer in self.opts.share:
+                        upload += ["--share",peer]
+                    plan = self.cli(*upload,"--dry-run",receipt=receipt)
+                    item = self.cli(*upload,"--confirm",plan["digest"],receipt=receipt,timeout=60)
+                    result["artifactId"] = item["id"]
+                    answer.unlink()
+                    with answer.open("x") as payload:
+                        json.dump(result,payload)
                 self.transition("complete", job, "--file", answer, receipt=receipt)
                 outcome = "submitted"
             else:
@@ -150,6 +171,8 @@ class Host:
 
     def serve(self):
         features = self.cli("version").get("features", {})
+        if (self.opts.read_artifact or self.opts.artifact_name) and features.get("artifacts") != 1:
+            raise RuntimeError("artifact support required")
         if features.get("host") != 1 or features.get("collaboration", 0) < 2:
             raise RuntimeError("incompatible CLI")
         if self.pending.exists():
@@ -197,6 +220,9 @@ def main():
     parser.add_argument("--max-bytes", type=int, default=1048576)
     parser.add_argument("--once", action="store_true")
     parser.add_argument("--reclaim", help="run ID reconciled by an operator")
+    parser.add_argument("--artifact-name", help="store adapter artifact.bin and insert the returned artifactId")
+    parser.add_argument("--read-artifact", action="store_true", help="fetch input.artifactId to private input.bin")
+    parser.add_argument("--share", action="append", default=[], help="explicit recipient for adapter outputs")
     parser.add_argument("--forward", action="append", default=[])
     parser.add_argument("adapter", nargs=argparse.REMAINDER)
     opts = parser.parse_args()

@@ -22,3 +22,7 @@ python3 health.py /var/lib/klz-consumer
 ## 进程管理
 
 consumer.service 和 runner.service 是分离的 systemd 样例。ecosystem.config.cjs 是单身份 PM2 配置。compose.yaml 需要指定 HOST_UID、HOST_GID、CLI_PATH、SITE_PATH、STATE_PATH、ADAPTER_PATH、CONSUMER_ENV，使用对应平台的 CLI 和可执行适配器。状态目录必须持久化。配置与环境文件放在不同目录，按实际主机权限挂载站点。进程管理器只负责重启，不能自动批准或替用户确认未知外部效果。
+
+## Artifact handoff
+
+With artifacts 1, grant the producer artifact:write. Configure --artifact-name document and an explicit --share recipient for each authorized reader. The adapter writes artifact.bin and returns a JSON object without artifactId. The host stores the file under the active lease and inserts artifactId into the result. Declare that field as a required string and bind it into the next task after acceptance. A recipient with artifact:read and --read-artifact receives verified input.bin and attachment metadata in its private working directory. The adapter never receives the lease or storage credentials. Size the lease for the entire transfer. On ambiguous outcomes reconcile the existing versions before retrying.

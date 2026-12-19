@@ -1,0 +1,24 @@
+{
+  "action": "compare",
+  "params": {
+    "baseline": 7,
+    "current": 8,
+    "target": 10,
+    "direction": "increase",
+    "stopLoss": 5,
+    "minimumSamples": 2,
+    "beforeCount": 2,
+    "afterCount": 1,
+    "evidence": "example"
+  },
+  "expected": {
+    "baseline": 7,
+    "current": 8,
+    "target": 10,
+    "delta": 1,
+    "decision": "collect",
+    "evidence": "example",
+    "approvalRequired": true,
+    "next": "Gather another complete observation window"
+  }
+}
