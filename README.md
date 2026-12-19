@@ -87,3 +87,7 @@ klz fleet run review-cycle --site alpha --key trial-001 --dry-run
 ## 条件派发示例
 
 [review-routing](examples/workflows/review-routing.yaml) 复用 team-review 的站点身份。用 coordinator 运行 `klz workflow run review-routing --key trial -p detailed=false -p brief=sample --dry-run --format json`。false 交给 editor，true 交给 verifier。两条路径都需要 independent-reviewer 审批和验收。未选路径零扣费。详细审核只允许手动重试，快速审核采用有上限的指数退避。脚本会在隔离站点验证两个方向。
+
+## 站点契约适配
+
+先执行 `klz schema impact --format json`。在站点 changes/revise/schemas 放入完整候选模型，将受影响的本地模块复制到 changes/revise/modules 下同名目录。运行 `klz schema impact revise --gate --format json`。按 actions 中的 issues 修订 read.expect、视图参数、草稿必填输出和测试。保留本地脚本改动。用隔离站点执行模块样例和工作流检查，再按审批计划切换。
