@@ -109,7 +109,11 @@ func (o *options) serve(c *cobra.Command, _ []string) error {
 	}
 	ctx, stop := signal.NotifyContext(c.Context(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	srv := http.Server{Addr: net.JoinHostPort(o.host, strconv.Itoa(o.port)), Handler: h.Routes(o.site), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 20 * time.Second, WriteTimeout: 45 * time.Second, IdleTimeout: time.Minute}
+	contract, err := commerce.Contract()
+	if err != nil {
+		return err
+	}
+	srv := http.Server{Addr: net.JoinHostPort(o.host, strconv.Itoa(o.port)), Handler: contract.Handler(o.site, func(ctx context.Context) error { return commerce.Ready(ctx, o.db) }, h.Routes(o.site)), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 20 * time.Second, WriteTimeout: 45 * time.Second, IdleTimeout: time.Minute}
 	done := make(chan error, 1)
 	go func() { done <- srv.ListenAndServe() }()
 	select {

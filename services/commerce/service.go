@@ -113,3 +113,8 @@ func Ready(ctx context.Context, db service.DB) error {
 	}
 	return nil
 }
+
+//go:embed storefront.json
+var descriptor []byte
+
+func Contract() (service.Contract, error) { return service.ParseContract(descriptor) }

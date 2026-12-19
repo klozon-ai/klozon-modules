@@ -77,6 +77,17 @@ class Store:
                 try:
                     with socket.create_connection(("127.0.0.1",port),timeout=1): break
                 except OSError: time.sleep(.1)
+            (site/"services").mkdir(exist_ok=True)
+            contract=(ROOT/"storefront.json").read_text()
+            manifest=site/"services/storefront.json"
+            manifest.write_text(contract)
+            probe=dict(ENV,KLZ_SERVICE_STOREFRONT_URL=f"http://127.0.0.1:{port}")
+            health=run(site,"doctor","--intent","services",env=probe)
+            assert health["services"][0]["ready"]
+            manifest.write_text(contract.replace('"1.0.0"','"1.0.1"'))
+            assert not run(site,"doctor","--intent","services",env=probe,reject=True)["ready"]
+            manifest.write_text(contract)
+            print("Independent service discovery, migration and drift checks verified",flush=True)
             def post(path,data,token="",site="demo"):
                 req=urllib.request.Request(f"http://127.0.0.1:{port}/api/v1/{path}?site={site}",
                     data=json.dumps(data).encode(),headers={"Content-Type":"application/json","Authorization":"Bearer "+token})
@@ -96,6 +107,9 @@ class Store:
             if self.sdk:
                 code = """
 import assert from 'node:assert/strict';
+const {verifySiteService} = await import(process.env.CORE);
+const proof = await verifySiteService(process.env.ORIGIN, JSON.parse(process.env.PIN));
+assert.equal(proof.ready,true);
 const {createStorefront} = await import(process.env.SDK);
 const client = createStorefront({baseUrl:process.env.ORIGIN,site:'demo'});
 const session = await client.register("sdk@example.invalid", process.env.PASS, "SDK");
@@ -111,6 +125,8 @@ await assert.rejects(client.order(token, process.env.OTHER));
                 sdk = ENGINE.parent/"klozon-sdk/packages/storefront/dist/index.js"
                 subprocess.run(["node","--input-type=module","-e",code],check=True,timeout=30,
                     env=dict(ENV,SDK=sdk.as_uri(),OTHER=self.order,PASS=secrets.token_hex(16),
+                             CORE=(ENGINE.parent/"klozon-sdk/packages/core/dist/index.js").as_uri(),
+                             PIN=json.dumps(dict(health["services"][0],site="demo")),
                              ORIGIN=f"http://127.0.0.1:{port}"))
                 print("Storefront SDK and independent member sessions verified",flush=True)
         finally:

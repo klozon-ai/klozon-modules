@@ -62,3 +62,7 @@ klz-shop reconcile --id <id> --dry-run
 - 未支付订单占用库存，运营人员需主动处理超时订单。有微信支付会话时先查单和关单，确认关闭后才释放库存。closing 状态可用 cancel 重试或 reconcile 核验。
 - 已支付订单可发货和确认送达，或发货前全额退款。退款请求使用固定退款单号。refunding 状态下用 reconcile 查询，收到 SUCCESS 后才回补库存。网络中断先查单，再决定是否重试同一单号。异常状态由商户核查。未实现部分退款和售后退货。
 - 已有旧订单不会自动生成收货资料或库存预留。迁移前的交易要单独对账。生产上线还需用实际商户配置验收扫码支付、通知、关单和退款。
+
+## 服务发现
+
+将 storefront.json 原样复制到站点 services/storefront.json。在诊断进程中注入 KLZ_SERVICE_STOREFRONT_URL 指向可信服务源站。运行 `klz doctor --intent services --format json` 验证当前站点、迁移及清单摘要。健康回执不证明支付渠道已经验收。生产使用独立商户账户和回调对账。

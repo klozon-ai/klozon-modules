@@ -1,0 +1,9 @@
+{
+  "protocol": 1,
+  "name": "storefront",
+  "version": "1.0.0",
+  "capabilities": ["auth", "commerce", "wechatPay"],
+  "permissions": ["shop:serve", "order:read", "order:write", "payment:read", "payment:refund", "payment:reconcile"],
+  "events": ["order.created", "inventory.changed"],
+  "migrations": ["0001_service_shop", "0002_service_shop_operations"]
+}

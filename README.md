@@ -99,3 +99,7 @@ klz fleet run review-cycle --site alpha --key trial-001 --dry-run
 ## 可编辑目标复盘包
 
 [示例清单](packages/outcome-review/package.yaml) 和[岗位流程](packages/outcome-review/operations/outcome-review/SKILL.md)可复制到站点修改。用 `klz add /path/to/packages/outcome-review --dry-run` 预览并确认生成候选，再按 change 流程验证和交付。站点自行配置目标、授权、观察数据源及监督计划。仅输出建议，禁止自动投放、发布或联系用户。
+
+## 独立服务协议
+
+[私有回执示例](services/receipt/README.md) 和 [独立交易服务](services/commerce/README.md) 使用同一协议。按站点放置服务声明，显式配置可信源站，分别执行 services 和 handoff 验收。核心不加载服务代码。
