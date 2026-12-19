@@ -78,6 +78,8 @@ klz fleet run review-cycle --site alpha --key trial-001 --dry-run
 
 ## 并行协作
 
-[team-review](examples/workflows/team-review.yaml) 是可复制到站点的工作流。要求 collaboration 1。coordinator 持 workflow:read 和 workflow:run。editor、verifier、writer 分别使用独立的 workflow:task 凭证。independent-reviewer 只需 workflow:approve。所有名称与职责均可在站点修改。
+[team-review](examples/workflows/team-review.yaml) 是可复制到站点的工作流。要求 collaboration 2。coordinator 持 workflow:read 和 workflow:run。editor、verifier、writer 分别使用独立的 workflow:task 凭证。independent-reviewer 只需 workflow:approve。所有名称与职责均可在站点修改。
 
 先用 coordinator 执行 `klz workflow check team-review`，核对 delegations、预算和参与者，再试算 `klz workflow run team-review --key trial -p brief=sample -p source=ref --dry-run`。经批准后由外部 Agent 分别领取任务，审批人分别核验派发内容和交付结果。writer 只接收通过验收的两个字段。流程在汇总结果验收后结束，不会自动发布或外发。
+
+持续运行 team-review 时，每个接单宿主独立循环执行 `klz runs tasks --available --wait 30 --format json`，审核宿主使用 `klz approval list --wait 30 --format json`。coordinator 用 `klz runs status --format json` 查看 handoffs。等待超时返回空数组，收到任务后仍需独立认领。审核积压不会触发自动批准。
