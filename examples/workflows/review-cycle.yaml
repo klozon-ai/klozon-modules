@@ -1,0 +1,27 @@
+schemaVersion: 1
+name: review-cycle
+agent: site-worker
+budget: 5
+cron: "0 9 * * 1"
+timezone: Asia/Shanghai
+steps:
+  - id: scan
+    run: page-review.audit
+    params: {maxTitle: 60}
+  - id: copy
+    task: editor
+    params:
+      findings: "${scan.findings}"
+      sampled: "${scan.sampled}"
+    output:
+      type: object
+      properties:
+        slug: {type: string, required: true}
+        title: {type: string, required: true}
+        summary: {type: string, required: true}
+  - id: draft
+    run: page-review.propose
+    params:
+      slug: "${copy.slug}"
+      title: "${copy.title}"
+      summary: "${copy.summary}"
