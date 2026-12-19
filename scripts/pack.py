@@ -123,6 +123,31 @@ def verify_agent(binary, site, run):
                       identity=members[name])
         approve("acceptance")
     assert as_worker("runs", "show", job, identity=coordinator)["phase"] == "done"
+    for detailed, recipient, selected, skipped in (
+            ("true", "verifier", "detailedReview", "quickReview"),
+            ("false", "editor", "quickReview", "detailedReview")):
+        args = ["workflow", "run", "review-routing", "--key", detailed,
+                "-p", "brief=example", "-p", "detailed=" + detailed]
+        preview = as_worker(*args, "--dry-run", identity=coordinator)
+        assert preview["decisions"] == {selected: "run", skipped: "skip"}
+        assert preview["plannedUnits"] == 1
+        job = as_worker(*args, "--confirm", preview["digest"], identity=coordinator)["id"]
+        if detailed == "false":
+            assert as_worker("runs", "work", "--once", identity=coordinator)[job] == "queued"
+        assert as_worker("runs", "work", "--once", identity=coordinator)[job] == "approval"
+        approve("dispatch")
+        assert as_worker("runs", "work", "--once", identity=coordinator)[job] == "task"
+        lease = as_worker("runs", "claim", job, identity=members[recipient])
+        answer.write_text(json.dumps("reviewed"))
+        as_worker("runs", "complete", job, "--claim", lease["claim"], "--file", answer,
+                  identity=members[recipient])
+        approve("acceptance")
+        if detailed == "true":
+            assert as_worker("runs", "work", "--once", identity=coordinator)[job] == "done"
+        result = as_worker("runs", "show", job, identity=coordinator)
+        assert result["outputs"] == {selected: "reviewed"} and result["skipped"] == {skipped: True}
+        assert result["phase"] == "done" and result["used"] == 1
+    print("Both conditional paths verified with independent review")
     print("Parallel team review and scoped handoff verified")
     print("Seven domains verified via scoped MCP. Both external proposals rejected before delivery.")
 

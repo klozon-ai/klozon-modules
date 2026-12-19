@@ -72,7 +72,7 @@ klz fleet run review-cycle --site alpha --key trial-001 --dry-run
 
 ## 执行前检查
 
-工作流示例使用 workflows 3 的输入和协作契约。先查看 `klz version --format json` 和 `klz workflow list --format json`。用声明的执行身份运行 `klz workflow check <name>`，核对独立审批人、接单人、连接器和预算。未配置目标或凭证时，安装与静态检查可以完成，外部流程不得入队。dry-run 不会发出网络请求。更改输入定义后重新审阅计划，原审批不得沿用。
+工作流示例使用 workflows 4 的输入和协作契约。先查看 `klz version --format json` 和 `klz workflow list --format json`。用声明的执行身份运行 `klz workflow check <name>`，核对独立审批人、接单人、连接器和预算。未配置目标或凭证时，安装与静态检查可以完成，外部流程不得入队。dry-run 不会发出网络请求。更改输入定义后重新审阅计划，原审批不得沿用。
 
 打包脚本使用独立短期身份、example.invalid 测试绑定和拒绝审批验证交接，不会向业务渠道发送请求。
 
@@ -83,3 +83,7 @@ klz fleet run review-cycle --site alpha --key trial-001 --dry-run
 先用 coordinator 执行 `klz workflow check team-review`，核对 delegations、预算和参与者，再试算 `klz workflow run team-review --key trial -p brief=sample -p source=ref --dry-run`。经批准后由外部 Agent 分别领取任务，审批人分别核验派发内容和交付结果。writer 只接收通过验收的两个字段。流程在汇总结果验收后结束，不会自动发布或外发。
 
 持续运行 team-review 时，每个接单宿主独立循环执行 `klz runs tasks --available --wait 30 --format json`，审核宿主使用 `klz approval list --wait 30 --format json`。coordinator 用 `klz runs status --format json` 查看 handoffs。等待超时返回空数组，收到任务后仍需独立认领。审核积压不会触发自动批准。
+
+## 条件派发示例
+
+[review-routing](examples/workflows/review-routing.yaml) 复用 team-review 的站点身份。用 coordinator 运行 `klz workflow run review-routing --key trial -p detailed=false -p brief=sample --dry-run --format json`。false 交给 editor，true 交给 verifier。两条路径都需要 independent-reviewer 审批和验收。未选路径零扣费。详细审核只允许手动重试，快速审核采用有上限的指数退避。脚本会在隔离站点验证两个方向。

@@ -1,0 +1,22 @@
+schemaVersion: 1
+name: review-routing
+agent: coordinator
+budget: 3
+inputs:
+  detailed: {type: boolean, default: false}
+  brief: {type: string, required: true}
+steps:
+  - id: detailedReview
+    when: {ref: input.detailed, op: eq, value: true}
+    task: verifier
+    reviewer: independent-reviewer
+    params: {brief: "${input.brief}"}
+    output: {type: string}
+    retry: {mode: manual, maxAttempts: 2}
+  - id: quickReview
+    otherwise: detailedReview
+    task: editor
+    reviewer: independent-reviewer
+    params: {brief: "${input.brief}"}
+    output: {type: string}
+    retry: {mode: auto, maxAttempts: 3, delaySeconds: 30, backoff: exponential, maxDelaySeconds: 120}
