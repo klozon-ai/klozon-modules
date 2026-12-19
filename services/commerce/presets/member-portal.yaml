@@ -1,0 +1,120 @@
+siteType: member-portal
+description: Member and B2B dealer portal with authentication and gated resources
+capabilities:
+  auth: true
+  commerce: false
+  leadForm: true
+  aiSupport: true
+headerNav:
+  - id: nav_home
+    label: Home
+    href: /
+  - id: nav_products
+    label: Catalog
+    href: /products
+  - id: nav_news
+    label: Bulletins
+    href: /news
+  - id: nav_account
+    label: Portal
+    href: /account
+footerNav:
+  - id: footer_account
+    label: Member Account
+    href: /account
+  - id: footer_privacy
+    label: Privacy Policy
+    href: /privacy
+  - id: footer_terms
+    label: Terms of Service
+    href: /terms
+defaultPages:
+  - slug: home
+    title: Member Portal
+    summary: Authorized dealer and member resources
+    template: portal-landing
+    body: Welcome to the member portal.
+  - slug: login
+    title: Member Sign In
+    summary: Sign in with your member credentials
+    template: auth
+    body: Sign in to access member resources and pricing.
+  - slug: account
+    title: Member Account
+    summary: Manage your member profile
+    template: account
+    body: Manage your member account details.
+rolePermissions:
+  reader:
+    - schema:read
+    - content:*:read
+    - stats:read
+    - view:read
+    - template:read
+    - search:read
+    - auth:session:read
+  drafter:
+    - schema:read
+    - content:*:read
+    - content:*:write
+    - media:upload
+    - stats:read
+    - view:read
+    - template:read
+    - search:read
+defaultAgents:
+  - name: content-drafter
+    role: drafter
+    allowedTypes:
+      - product
+      - news
+      - page
+  - name: support-agent
+    role: reader
+    extraPermissions:
+      - intake:lead
+capabilityUpgrades:
+  commerce:
+    headerNav:
+      - id: nav_cart
+        label: Cart
+        href: /cart
+    footerNav:
+      - id: footer_orders
+        label: Orders
+        href: /orders
+    defaultPages:
+      - slug: cart
+        title: Shopping Cart
+        summary: Review items in your cart
+        template: cart
+        body: Review your selected products before checkout.
+      - slug: checkout
+        title: Checkout
+        summary: Complete your order
+        template: checkout
+        body: Enter shipping and payment details to place your order.
+    rolePermissions:
+      operator:
+        - schema:read
+        - content:*:read
+        - order:read
+        - order:write
+        - stats:read
+        - view:read
+      auditor:
+        - schema:read
+        - content:*:read
+        - order:read
+        - payment:read
+        - audit:read
+        - stats:read
+        - view:read
+    agents:
+      - name: order-operator
+        role: operator
+      - name: finance-auditor
+        role: auditor
+    grantToExisting:
+      support-agent:
+        - order:read

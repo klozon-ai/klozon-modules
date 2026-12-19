@@ -1,0 +1,109 @@
+siteType: commerce-store
+description: Full online commerce store with authentication, cart, orders, and payments
+capabilities:
+  auth: true
+  commerce: true
+  leadForm: true
+  aiSupport: true
+headerNav:
+  - id: nav_home
+    label: Home
+    href: /
+  - id: nav_products
+    label: Shop
+    href: /products
+  - id: nav_news
+    label: Journal
+    href: /news
+  - id: nav_cart
+    label: Cart
+    href: /cart
+  - id: nav_account
+    label: Account
+    href: /account
+footerNav:
+  - id: footer_orders
+    label: Orders
+    href: /orders
+  - id: footer_privacy
+    label: Privacy Policy
+    href: /privacy
+  - id: footer_terms
+    label: Terms of Service
+    href: /terms
+defaultPages:
+  - slug: home
+    title: Home
+    summary: Featured products and store highlights
+    template: store-landing
+    body: Welcome to our online store.
+  - slug: cart
+    title: Shopping Cart
+    summary: Review items in your cart
+    template: cart
+    body: Review your selected products before checkout.
+  - slug: checkout
+    title: Checkout
+    summary: Complete your order
+    template: checkout
+    body: Enter shipping and payment details to place your order.
+  - slug: login
+    title: Sign In
+    summary: Customer sign in
+    template: auth
+    body: Sign in to view orders and manage your account.
+  - slug: account
+    title: My Account
+    summary: Manage your profile and orders
+    template: account
+    body: Manage your profile and view order history.
+rolePermissions:
+  reader:
+    - schema:read
+    - content:*:read
+    - stats:read
+    - view:read
+    - template:read
+    - search:read
+    - auth:session:read
+  drafter:
+    - schema:read
+    - content:*:read
+    - content:*:write
+    - media:upload
+    - stats:read
+    - view:read
+    - template:read
+    - search:read
+  operator:
+    - schema:read
+    - content:*:read
+    - order:read
+    - order:write
+    - stats:read
+    - view:read
+  auditor:
+    - schema:read
+    - content:*:read
+    - order:read
+    - payment:read
+    - audit:read
+    - stats:read
+    - view:read
+defaultAgents:
+  - name: content-drafter
+    role: drafter
+    allowedTypes:
+      - product
+      - news
+      - page
+  - name: support-agent
+    role: reader
+    extraPermissions:
+      - intake:lead
+      - order:read
+  - name: order-operator
+    role: operator
+  - name: finance-auditor
+    role: auditor
+capabilityUpgrades: {}
