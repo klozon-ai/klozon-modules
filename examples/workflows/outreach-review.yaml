@@ -2,6 +2,22 @@ schemaVersion: 1
 name: outreach-review
 agent: outreach-worker
 budget: 3
+inputs:
+  candidates:
+    type: "array"
+    items:
+      type: "object"
+      properties:
+        id: {"type": "string", "required": true}
+        segment: {"type": "string", "required": true}
+        optIn: {"type": "boolean", "required": true}
+        suppressed: {"type": "boolean", "required": true}
+        lastDay: {"type": "integer", "required": false}
+    required: true
+  campaign: {"type": "string", "required": true}
+  segment: {"type": "string", "required": true}
+  message: {"type": "string", "required": true}
+  day: {"type": "integer", "required": true}
 steps:
   - id: batch
     run: outreach.prepare

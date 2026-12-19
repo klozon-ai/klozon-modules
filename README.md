@@ -47,7 +47,7 @@ klz run seo-audit.audit
 
 - 每周一上海时间 9 点检查至多 100 条已发布页面，将样本数和发现项交给 editor。编辑在有明确需求时返回新页面的 slug、title、summary，必须使用未占用的 slug。没有合适选题时请审批人拒绝派单或执行者取消运行。
 - site-worker 使用站点范围的 drafter 身份，需 workflow:read、workflow:run 和激活时的 workflow:schedule。editor 需 workflow:task，另一名审批人需 workflow:approve。派单和创建草稿分别审批，全程不会发布。
-- 先运行 `klz workflow check`、`klz workflow run review-cycle --key trial-1`。使用 `klz runs work --once` 逐步推进，审批人通过 `klz approval list` 核对提案，editor 从 `klz runs tasks` 领取任务。试验通过后再由执行身份预览 `klz schedule enable review-cycle --dry-run`，确认摘要后单独启用并常驻 worker。
+- 使用实际执行身份先运行 `klz workflow check review-cycle`、`klz workflow run review-cycle --key trial-1`。使用 `klz runs work --once` 逐步推进，审批人通过 `klz approval list` 核对提案，editor 从 `klz runs tasks` 领取任务。试验通过后再由执行身份预览 `klz schedule enable review-cycle --dry-run`，确认摘要后单独启用并常驻 worker。
 
 ## 运行记录与实际效果
 
@@ -67,3 +67,9 @@ klz fleet run review-cycle --site alpha --key trial-001 --dry-run
 ```
 
 先在各站独立核对模块来源、字段和审批人。清单不会随模块归档安装，也不会授权、修改源码或激活触发器。仅对明确授权的站点确认执行。多站点读取指标时按站点、工作流摘要和单位分别解释结果。
+
+## 执行前检查
+
+工作流示例使用 workflows 2 的 inputs 契约。先查看 `klz version --format json` 和 `klz workflow list --format json`。用声明的执行身份运行 `klz workflow check <name>`，核对独立审批人、接单人、连接器和预算。未配置目标或凭证时，安装与静态检查可以完成，外部流程不得入队。dry-run 不会发出网络请求。更改输入定义后重新审阅计划，原审批不得沿用。
+
+打包脚本使用独立短期身份、example.invalid 测试绑定和拒绝审批验证交接，不会向业务渠道发送请求。

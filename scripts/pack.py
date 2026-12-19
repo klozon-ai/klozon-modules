@@ -63,13 +63,17 @@ def verify_agent(binary, site, run):
         assert host.wait(timeout=10) == 0
 
     # Exercise each writeback up to the independent decision; never send a request.
+    reviewer = register("independent-reviewer", ["workflow:approve"])
     for module, action, case, workflow, connector in [
             ("outreach", "prepare", "eligible", "outreach-review", "delivery"),
             ("crm", "update", "advance", "crm-sync", "records")]:
-        env = register(module + "-worker", ["workflow:run", module + ":" + action,
+        env = register(module + "-worker", ["workflow:read", "workflow:run", module + ":" + action,
                                           "connector:" + connector + ":call"])
-        def as_worker(*args):
-            p = subprocess.run([binary, *args, "--format", "json"], cwd=site, env=env,
+        key = "KLZ_CONNECTOR_" + connector.upper()
+        env[key + "_URL"] = "https://example.invalid/" + ("approved-outreach" if module == "outreach" else "compare-and-save")
+        env[key + "_TOKEN"] = "synthetic-binding"
+        def as_worker(*args, identity=env):
+            p = subprocess.run([binary, *args, "--format", "json"], cwd=site, env=identity,
                                text=True, capture_output=True)
             assert p.returncode == 0, args[:2]
             return json.loads(p.stdout)["data"]
@@ -80,17 +84,18 @@ def verify_agent(binary, site, run):
             if key in ("limit", "cooldown"):
                 continue
             flags.extend(["-p", key + "=" + (value if isinstance(value, str) else json.dumps(value))])
+        assert as_worker("workflow", "check", workflow)[0]["ready"]
         job = as_worker("workflow", "run", workflow, "--key", "test", *flags)["id"]
         assert as_worker("runs", "work", "--once")[job] == "queued"
         assert as_worker("runs", "work", "--once")[job] == "approval"
-        proposal, = run(site, "approval", "list")
+        proposal, = as_worker("approval", "list", identity=reviewer)
         assert proposal["id"] == job
         outbound = proposal["proposal"]["params"]
         if module == "outreach":
             assert outbound["recipients"] == ["p1"] and "candidates" not in outbound
         else:
             assert outbound["record"] == item["expected"]
-        run(site, "approval", "reject", job, "--confirm", proposal["approval"])
+        as_worker("approval", "reject", job, "--confirm", proposal["approval"], identity=reviewer)
         assert as_worker("runs", "show", job)["phase"] == "rejected"
     print("Seven domains verified via scoped MCP. Both external proposals rejected before delivery.")
 
@@ -135,7 +140,7 @@ def main():
         passed = run(consumer, "module", "test")
         for category in ("connectors","workflows"):
             shutil.copytree(ROOT/"examples"/category, consumer/category, dirs_exist_ok=True)
-        assert len(run(consumer,"workflow","check")) >= 3
+        assert len(run(consumer,"workflow","list")) >= 3
         assert not run(consumer,"schedule","list")
         run(consumer, "check")
         assert run(consumer, "run", "seo-audit.audit")["output"]["sampled"] > 0
