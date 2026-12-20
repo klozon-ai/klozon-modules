@@ -1,0 +1,10 @@
+{
+  "name":"@klozon-ai/support",
+  "version":"2.0.0",
+  "type":"module",
+  "license":"Apache-2.0",
+  "exports":{".":"./klozon-chat.js","./klozon-chat.js":"./klozon-chat.js"},
+  "files":["klozon-chat.js"],
+  "sideEffects":true,
+  "scripts":{"test":"node --check klozon-chat.js"}
+}
