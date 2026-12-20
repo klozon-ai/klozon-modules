@@ -865,6 +865,20 @@
           "entry": "scripts/audit.js"
         }
       }
+    },
+    {
+      "frontend": {
+        "element": "klozon-chat",
+        "entry": "public/klozon-chat.js",
+        "capability": "aiSupport"
+      },
+      "name": "support",
+      "version": "2.1.0",
+      "engine": "\u003e=1.0.0",
+      "description": "AI 客服 · Klozon Chat with streaming answers and source links",
+      "file": "support.tgz",
+      "integrity": "sha256:4863eba6c3aa7d3df6eb5a2d31ac6a4d7d856aa36f3d6cff9723cd4db8f01f92",
+      "actions": {}
     }
   ]
 }

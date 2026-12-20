@@ -1,0 +1,9 @@
+{
+  "asset": "public/klozon-chat.js",
+  "contains": [
+    "customElements.define(\"klozon-chat\"",
+    "/api/v1/support/chat",
+    "text/event-stream",
+    "AbortController"
+  ]
+}

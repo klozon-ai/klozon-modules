@@ -1,6 +1,6 @@
 # Klozon 可编辑模块
 
-[客服插件 @klozon-ai/support](services/support/README.md) 提供可嵌入的聊天组件，模型和检索统一由 klz serve 处理。
+[客服模块 support](services/support/README.md) 使用 `klz add support` 安装。安装后按输出挂载 Web Component，模型和检索统一由 klz serve 处理。含前端声明的目录需要 `features.moduleFrontend = 1`。
 
 [独立交易服务 klz-shop](services/commerce/README.md) 单独构建、授权和部署。它需要受信任的数据库访问，不通过 `klz add` 安装，也不包含在下方站点模块目录中。
 

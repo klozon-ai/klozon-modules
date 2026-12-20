@@ -178,9 +178,16 @@ def main():
         for name in ("author", "consumer"):
             run(tmp, "new", name, "--headless", "--git=false")
         author, consumer = tmp / "author", tmp / "consumer"
-        names = sorted(p.parent.name for p in ROOT.glob("*/module.yaml"))
+        sources = {}
+        for pattern in ("*/module.yaml", "services/*/module.yaml"):
+            for manifest in ROOT.glob(pattern):
+                name = manifest.parent.name
+                if name in sources:
+                    raise RuntimeError(f"duplicate module {name}")
+                sources[name] = manifest.parent
+        names = sorted(sources)
         for name in names:
-            run(author, "add", ROOT / name)
+            run(author, "add", sources[name])
             run(author, "module", "pack", name, "--test", "--out", dist / (name + ".tgz"))
         pin = run(author, "module", "index", dist)["catalogIntegrity"]
         flags = ["--registry", dist, "--catalog-integrity", pin]

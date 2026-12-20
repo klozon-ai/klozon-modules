@@ -1,0 +1,9 @@
+schemaVersion: 1
+name: support
+version: 2.1.0
+engine: ">=1.0.0"
+description: "AI 客服 · Klozon Chat with streaming answers and source links"
+frontend:
+  element: klozon-chat
+  entry: public/klozon-chat.js
+  capability: aiSupport
