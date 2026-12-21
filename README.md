@@ -1,13 +1,15 @@
 # Klozon 可编辑模块
 
-[客服模块 support](services/support/README.md) 使用 `klz add support` 安装。安装后按输出挂载 Web Component，模型和检索统一由 klz serve 处理。含前端声明的目录需要 `features.moduleFrontend = 1`。
-
-[独立交易服务 klz-shop](services/commerce/README.md) 单独构建、授权和部署。它需要受信任的数据库访问，不通过 `klz add` 安装，也不包含在下方站点模块目录中。
+全仓库均为零 Go 声明式模块与契约。可选 [ai-support](ai-support/README.md) 仅交付客服后端契约（浏览器 UI 由 `klozon-sdk` 的 `@klozon-ai/ai-chat` 独立分发）；[commerce](commerce/README.md)、[identity](identity/README.md) 与 [receipt](receipt/README.md) 均直接以声明式模块和受控路由运行，不再依赖旧 `klz-shop` / `services/receipt` 原生 Go 服务。
 
 将所需模块复制到站点，由用户和 AI 直接维护。以下模块均不自动发布、联系客户或购买流量。
 
 | 模块 | 用途 | 动作权限 |
 | --- | --- | --- |
+| [ai-support](ai-support/README.md) | 可选客服后端（会话、留存、反馈、留资、转接、统计） | ai_support:* |
+| [commerce](commerce/README.md) | 声明式交易（购物车、库存、预占、结算、支付、履约） | commerce:* |
+| [identity](identity/README.md) | 可选网站会员（六种登录方式、多身份绑定、版本会话） | identity:* |
+| [receipt](receipt/README.md) | 幂等回执接收与原始字节 SHA-256 摘要 | receipt:* |
 | [page-review](page-review/README.md) | 样本检查和经确认的新草稿 | content:page:read 或 content:page:write |
 | [seo-audit](seo-audit/README.md) | 检查最多 100 个已发布页面的元数据 | content:page:read |
 | [lead-triage](lead-triage/README.md) | 依据匿名信号给出人工复核优先级 | triage:assess |

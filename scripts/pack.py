@@ -185,7 +185,7 @@ def main():
             run(tmp, "new", name, "--headless", "--git=false")
         author, consumer = tmp / "author", tmp / "consumer"
         sources = {}
-        for pattern in ("*/module.yaml", "services/*/module.yaml"):
+        for pattern in ("*/module.yaml",):
             for manifest in ROOT.glob(pattern):
                 name = manifest.parent.name
                 if name in sources:
