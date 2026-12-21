@@ -1,0 +1,29 @@
+schemaVersion: 1
+engine: ">=1.1.2"
+routes:
+  - id: receiptRecord
+    method: POST
+    permission: receipt:write
+    review: required
+    idempotency: required
+    params:
+      receiptId: { in: body, type: string, required: true, maxLength: 64 }
+      source: { in: body, type: string, required: true, maxLength: 128 }
+      payloadSha256: { in: body, type: string, required: true, pattern: "^[a-f0-9]{64}$" }
+      byteSize: { in: body, type: int, required: true, min: 0, max: 1048576 }
+      receivedAt: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - { id: save, sql: sql/record.sql, expectAffected: 1 }
+      - { id: result, sql: sql/get.sql }
+    respond: { status: 201, shape: single, from: result }
+    emit:
+      - { event: receipt.recorded, entityType: receipt, entityId: ":receiptId" }
+
+  - id: receiptGet
+    method: GET
+    permission: receipt:read
+    params:
+      receiptId: { in: query, type: string, required: true, maxLength: 64 }
+    steps:
+      - { id: result, sql: sql/get.sql }
+    respond: { status: 200, shape: single, from: result }

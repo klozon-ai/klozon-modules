@@ -1,0 +1,10 @@
+CREATE TABLE m_receipt__records (
+    site VARCHAR(128) NOT NULL,
+    receipt_id VARCHAR(64) NOT NULL,
+    source VARCHAR(128) NOT NULL,
+    payload_sha256 VARCHAR(64) NOT NULL,
+    byte_size INTEGER NOT NULL,
+    received_at BIGINT NOT NULL,
+    version INTEGER NOT NULL,
+    PRIMARY KEY (site, receipt_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

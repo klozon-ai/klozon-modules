@@ -1,0 +1,12 @@
+schemaVersion: 2
+name: receipt
+version: 1.0.0
+engine: ">=1.1.2"
+description: Declarative idempotent receipt ingestion module (raw payload SHA-256 digest, 1 MiB bound, single outbox event)
+actions:
+  record:
+    route: receiptRecord
+    description: Idempotently record one verified receipt digest and emit a single outbox event
+  get:
+    route: receiptGet
+    description: Inspect a recorded receipt by receiptId

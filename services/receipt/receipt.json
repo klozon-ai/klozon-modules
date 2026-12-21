@@ -1,9 +1,0 @@
-{
-  "protocol": 1,
-  "name": "receipt",
-  "version": "1.0.0",
-  "capabilities": [],
-  "permissions": ["receipt:serve"],
-  "events": ["receipt.recorded"],
-  "migrations": ["0001_service_receipt"]
-}
