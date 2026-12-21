@@ -1,0 +1,1 @@
+INSERT INTO m_commerce__payments (site, payment_id, order_no, provider, provider_trade_no, currency, amount_minor, status, created_at, version) VALUES (:site, :paymentId, :orderNo, :provider, 'pending', :order_currency, :order_amount, 'pending', :createdAt, 1)

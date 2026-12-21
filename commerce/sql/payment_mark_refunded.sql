@@ -1,0 +1,1 @@
+UPDATE m_commerce__payments SET status = 'refunded', version = version + 1 WHERE site = :site AND payment_id = :paymentId AND order_no = :orderNo AND provider = :provider AND currency = :currency AND amount_minor = :amountMinor AND status = 'refunding' AND version = :payment_version

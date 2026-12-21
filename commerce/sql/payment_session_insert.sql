@@ -1,0 +1,1 @@
+INSERT INTO m_commerce__payment_sessions (site, session_id, payment_id, order_no, provider, session_ref, expires_at, version) VALUES (:site, :sessionId, :paymentId, :orderNo, :provider, :sessionRef, :expiresAt, 1)

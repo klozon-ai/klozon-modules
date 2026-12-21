@@ -53,3 +53,27 @@ actions:
   complete:
     route: commerceOrderComplete
     description: Mark a shipped order as completed
+  requestPayment:
+    route: commercePaymentRequest
+    description: Create a payment intent for a pending order and emit payment requested event
+  recordSession:
+    route: commercePaymentSessionRecord
+    description: Record an opaque provider checkout session reference for a payment intent
+  recordPayment:
+    route: commercePaymentRecord
+    description: Idempotently settle a verified payment notification (pending or closing -> paid)
+  beginClose:
+    route: commerceOrderBeginClose
+    description: Move an unpaid order to closing before channel close confirmation
+  confirmClose:
+    route: commerceOrderConfirmClose
+    description: Confirm channel close on a closing order and release held stock reservations once
+  requestRefund:
+    route: commerceRefundRequest
+    description: Initiate an independently approved refund on a paid order (paid -> refunding)
+  recordRefund:
+    route: commerceRefundRecord
+    description: Confirm verified refund settlement (refunding -> refunded) and release held stock once
+  recordAnomaly:
+    route: commercePaymentAnomalyRecord
+    description: Record a sanitized payment/reconciliation anomaly without mutating order state

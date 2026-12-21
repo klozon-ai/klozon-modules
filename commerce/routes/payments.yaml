@@ -1,0 +1,205 @@
+schemaVersion: 1
+engine: ">=1.1.2"
+routes:
+  - id: commercePaymentRequest
+    method: POST
+    permission: commerce:payment:write
+    capability: commerce
+    subject: required
+    review: required
+    idempotency: required
+    params:
+      paymentId: { in: body, type: string, required: true, maxLength: 64 }
+      orderNo: { in: body, type: string, required: true, maxLength: 64 }
+      provider: { in: body, type: string, required: true, enum: [wechat, stripe, alipay] }
+      createdAt: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - id: order
+        sql: sql/order_pending_for_payment.sql
+        expectRows: 1
+        columns: { order_no: string, currency: string, total_minor: int }
+        capture: { order_currency: currency, order_amount: total_minor }
+      - { id: createPayment, sql: sql/payment_insert.sql, expectAffected: 1 }
+      - { id: result, sql: sql/payment_get.sql }
+    respond: { status: 201, shape: single, from: result }
+    emit:
+      - { event: commerce.payment_requested, entityType: payment, entityId: ":paymentId" }
+
+  - id: commercePaymentSessionRecord
+    method: POST
+    permission: commerce:payment:callback
+    capability: commerce
+    review: required
+    idempotency: required
+    params:
+      sessionId: { in: body, type: string, required: true, maxLength: 64 }
+      paymentId: { in: body, type: string, required: true, maxLength: 64 }
+      orderNo: { in: body, type: string, required: true, maxLength: 64 }
+      provider: { in: body, type: string, required: true, enum: [wechat, stripe, alipay] }
+      sessionRef: { in: body, type: string, required: true, maxLength: 256 }
+      expiresAt: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - { id: save, sql: sql/payment_session_insert.sql, expectAffected: 1 }
+      - { id: result, sql: sql/payment_session_get.sql }
+    respond: { status: 201, shape: single, from: result }
+
+  - id: commercePaymentRecord
+    method: POST
+    permission: commerce:payment:callback
+    capability: commerce
+    review: required
+    idempotency: required
+    params:
+      paymentId: { in: body, type: string, required: true, maxLength: 64 }
+      orderNo: { in: body, type: string, required: true, maxLength: 64 }
+      provider: { in: body, type: string, required: true, enum: [wechat, stripe, alipay] }
+      providerTradeNo: { in: body, type: string, required: true, maxLength: 128 }
+      currency: { in: body, type: string, required: true, enum: [CNY, USD, EUR] }
+      amountMinor: { in: body, type: int, required: true, min: 0 }
+      createdAt: { in: body, type: int, required: true, min: 1 }
+      expectedOrderStatus: { in: body, type: string, default: pending, enum: [pending, closing] }
+      payment_version: { in: body, type: int, required: true, min: 1 }
+      order_version: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - { id: dedupe, sql: sql/provider_event_paid.sql, expectAffected: 1 }
+      - { id: settlePayment, sql: sql/payment_mark_paid.sql, expectAffected: 1 }
+      - { id: settleOrder, sql: sql/order_mark_paid.sql, expectAffected: 1 }
+      - { id: result, sql: sql/order_get_admin.sql }
+    respond: { status: 200, shape: single, from: result }
+    emit:
+      - { event: commerce.order_paid, entityType: order, entityId: ":orderNo" }
+
+  - id: commerceOrderBeginClose
+    method: POST
+    permission: commerce:order:manage
+    capability: commerce
+    review: required
+    idempotency: required
+    params:
+      orderNo: { in: body, type: string, required: true, maxLength: 64 }
+      version: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - { id: closing, sql: sql/order_begin_close.sql, expectAffected: 1 }
+      - { id: result, sql: sql/order_get_admin.sql }
+    respond: { status: 200, shape: single, from: result }
+
+  - id: commerceOrderConfirmClose
+    method: POST
+    permission: commerce:order:manage
+    capability: commerce
+    review: required
+    idempotency: required
+    params:
+      orderNo: { in: body, type: string, required: true, maxLength: 64 }
+      version: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - { id: closeOrder, sql: sql/order_confirm_close.sql, expectAffected: 1 }
+      - id: held
+        sql: sql/reservations_held_admin.sql
+        maxRows: 100
+        columns: { product_slug: string, quantity: int, version: int }
+      - id: releases
+        forEach:
+          from: held
+          key: product_slug
+          maxRows: 100
+          onEmpty: allow
+          steps:
+            - id: stock
+              sql: sql/stock_read_cart_line.sql
+              expectRows: 1
+              columns: { available: int, version: int }
+              capture: { stock_version: version }
+            - { id: releaseRes, sql: sql/reservation_release_admin.sql, expectAffected: 1 }
+            - { id: restoreStock, sql: sql/stock_restore.sql, expectAffected: 1 }
+      - { id: result, sql: sql/order_get_admin.sql }
+    respond: { status: 200, shape: single, from: result }
+    emit:
+      - { event: commerce.order_closed, entityType: order, entityId: ":orderNo" }
+
+  - id: commerceRefundRequest
+    method: POST
+    permission: commerce:refund:write
+    approvalPermission: commerce:refund:approve
+    capability: commerce
+    review: required
+    idempotency: required
+    params:
+      orderNo: { in: body, type: string, required: true, maxLength: 64 }
+      paymentId: { in: body, type: string, required: true, maxLength: 64 }
+      order_version: { in: body, type: int, required: true, min: 1 }
+      payment_version: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - id: current
+        sql: sql/order_refund_preview.sql
+        reviewDiff: true
+        expectRows: 1
+        columns: { order_no: string, status: string, currency: string, total_minor: int, version: int }
+      - { id: markOrder, sql: sql/order_mark_refunding.sql, expectAffected: 1 }
+      - { id: markPayment, sql: sql/payment_mark_refunding.sql, expectAffected: 1 }
+      - { id: result, sql: sql/order_get_admin.sql }
+    respond: { status: 200, shape: single, from: result }
+    emit:
+      - { event: commerce.refund_requested, entityType: order, entityId: ":orderNo" }
+
+  - id: commerceRefundRecord
+    method: POST
+    permission: commerce:payment:callback
+    capability: commerce
+    review: required
+    idempotency: required
+    params:
+      paymentId: { in: body, type: string, required: true, maxLength: 64 }
+      orderNo: { in: body, type: string, required: true, maxLength: 64 }
+      provider: { in: body, type: string, required: true, enum: [wechat, stripe, alipay] }
+      providerTradeNo: { in: body, type: string, required: true, maxLength: 128 }
+      currency: { in: body, type: string, required: true, enum: [CNY, USD, EUR] }
+      amountMinor: { in: body, type: int, required: true, min: 0 }
+      createdAt: { in: body, type: int, required: true, min: 1 }
+      payment_version: { in: body, type: int, required: true, min: 1 }
+      order_version: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - { id: dedupe, sql: sql/provider_event_refunded.sql, expectAffected: 1 }
+      - { id: settlePayment, sql: sql/payment_mark_refunded.sql, expectAffected: 1 }
+      - { id: settleOrder, sql: sql/order_mark_refunded.sql, expectAffected: 1 }
+      - id: held
+        sql: sql/reservations_held_admin.sql
+        maxRows: 100
+        columns: { product_slug: string, quantity: int, version: int }
+      - id: releases
+        forEach:
+          from: held
+          key: product_slug
+          maxRows: 100
+          onEmpty: allow
+          steps:
+            - id: stock
+              sql: sql/stock_read_cart_line.sql
+              expectRows: 1
+              columns: { available: int, version: int }
+              capture: { stock_version: version }
+            - { id: releaseRes, sql: sql/reservation_release_admin.sql, expectAffected: 1 }
+            - { id: restoreStock, sql: sql/stock_restore.sql, expectAffected: 1 }
+      - { id: result, sql: sql/order_get_admin.sql }
+    respond: { status: 200, shape: single, from: result }
+    emit:
+      - { event: commerce.order_refunded, entityType: order, entityId: ":orderNo" }
+
+  - id: commercePaymentAnomalyRecord
+    method: POST
+    permission: commerce:payment:callback
+    capability: commerce
+    review: required
+    idempotency: required
+    params:
+      anomalyId: { in: body, type: string, required: true, maxLength: 64 }
+      orderNo: { in: body, type: string, required: true, maxLength: 64 }
+      paymentId: { in: body, type: string, required: true, maxLength: 64 }
+      reason: { in: body, type: string, required: true, maxLength: 128 }
+      createdAt: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - { id: save, sql: sql/anomaly_insert.sql, expectAffected: 1 }
+      - { id: result, sql: sql/anomaly_get.sql }
+    respond: { status: 201, shape: single, from: result }
+    emit:
+      - { event: commerce.payment_anomaly, entityType: order, entityId: ":orderNo" }

@@ -1,0 +1,1 @@
+INSERT INTO m_commerce__provider_events (site, provider, provider_trade_no, event_kind, payment_id, order_no, amount_minor, currency, created_at, version) VALUES (:site, :provider, :providerTradeNo, 'refunded', :paymentId, :orderNo, :amountMinor, :currency, :createdAt, 1)
