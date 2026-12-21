@@ -6,7 +6,7 @@
 | --- | --- |
 | services/commerce、services/receipt | 旧服务原地运行，切换前保留原生工程和清单。后续分别归 commerce、identity、渠道适配器及 receipt |
 | services/support | support.tgz 和 @klozon-ai/support 2.1.0。旧 klozon-chat.js 已移到 public/klozon-chat.js，后续由 ai-support 和 SDK ai-chat 承接 |
-| services/agent-host | 可选 Python 宿主，沿用宿主测试和部署文件，不进入模块包 |
+| services/agent-host | 已从当前分支退役（历史版本保留在 Git 标签）；工作流执行统一使用 Go `klz` 内置 `generate:`、`connector:` 与 `klz mcp serve` |
 | crm、lead-triage、outreach | 旧试算保留，持久事实归 CRM，发送审批归工作流 |
 | analytics、funnel-review、revenue | 漏斗归 analytics，财务独立 |
 | page-review、seo-audit、cmo | 页面检查归 page-review，预算试算归运营工作流 |

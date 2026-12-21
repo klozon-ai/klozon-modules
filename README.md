@@ -98,7 +98,7 @@ klz fleet run review-cycle --site alpha --key trial-001 --dry-run
 
 ## 常驻消费
 
-[通用 Agent 宿主](services/agent-host/README.md) 独立运行。适配器可选择任意模型或本地处理器，按 JSON 协议交付。确认可用性时分别检查调度、worker、接单进程、首次真实交付和人工验收。
+外部 Agent 协作统一通过 `klz mcp serve`、工作流内置 `generate:` 步骤或 `connector:` 接入，保持 Go + TypeScript 两条技术栈，不再维护独立 Python 宿主进程。
 
 ## 可编辑目标复盘包
 

@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FORBIDDEN_DIRS = {"services/commerce", "services/receipt", "services/support"}
+FORBIDDEN_DIRS = {"services", "services/commerce", "services/receipt", "services/support", "services/agent-host"}
 FORBIDDEN_NAMES = {"go.mod", "go.sum"}
 
 
