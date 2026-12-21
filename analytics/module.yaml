@@ -1,7 +1,7 @@
 schemaVersion: 1
 name: analytics
-version: 1.0.0
-engine: ">=0.1.0"
+version: 1.1.0
+engine: ">=1.1.2"
 description: Analytics · 访问、访客和渠道表现
 actions:
   report:
@@ -39,3 +39,37 @@ actions:
               converted: {"type": "integer", "required": true}
               rate: {"type": "number", "required": true}
           required: true
+  openBatch:
+    route: analyticsOpenBatch
+  startSession:
+    route: analyticsStartSession
+  pageView:
+    route: analyticsPageView
+  qualify:
+    route: analyticsQualify
+  convert:
+    route: analyticsConvert
+  batchStatus:
+    permission: analytics:batchStatus
+    view: analytics_batchStatus
+    input:
+      batch: {type: string, required: true}
+    output: {type: json}
+  channels:
+    permission: analytics:channels
+    view: analytics_channels
+    input:
+      batch: {type: string, required: true}
+    output: {type: json}
+  funnel:
+    permission: analytics:funnel
+    view: analytics_funnel
+    input:
+      batch: {type: string, required: true}
+    output: {type: json}
+  overview:
+    permission: analytics:overview
+    view: analytics_overview
+    input:
+      batch: {type: string, required: true}
+    output: {type: json}

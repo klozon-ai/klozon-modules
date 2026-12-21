@@ -1,0 +1,22 @@
+schemaVersion: 1
+engine: ">=1.1.2"
+routes:
+  - id: {{prefix}}Create
+    method: POST
+    permission: "{{name}}:create"
+    idempotency: required
+    params:
+      id: {in: body, type: string, required: true}
+    steps:
+      - {id: insert, sql: sql/create.sql, expectAffected: 1}
+    respond: {shape: none}
+  - id: {{prefix}}Advance
+    method: POST
+    permission: "{{name}}:advance"
+    idempotency: required
+    params:
+      id: {in: body, type: string, required: true}
+      version: {in: body, type: int, required: true}
+    steps:
+      - {id: update, sql: sql/advance.sql, expectAffected: 1}
+    respond: {shape: none}

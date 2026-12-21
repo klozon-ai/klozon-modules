@@ -1,0 +1,22 @@
+schemaVersion: 1
+engine: ">=1.1.2"
+routes:
+  - id: revenueRecordVerified
+    method: POST
+    permission: revenue:recordVerified
+    capability: revenue
+    review: required
+    idempotency: required
+    params:
+      source: {in: body, type: string, required: true, maxLength: 64}
+      id: {in: body, type: string, required: true, maxLength: 64}
+      currency: {in: body, type: string, required: true, maxLength: 3, pattern: "^[A-Z]{3}$"}
+      kind: {in: body, type: string, required: true, enum: [capture,refund,fee]}
+      amount: {in: body, type: int, required: true, min: 0, max: 9007199254740991}
+      day: {in: body, type: int, required: true, min: 0, max: 1000000000}
+    steps:
+      - {id: checkSource, sql: sql/checkSource.sql, expectRows: 1, columns: {id: string}}
+      - {id: recordVerified, sql: sql/recordVerified.sql, expectAffected: 1}
+    respond: {shape: none}
+    emit:
+      - {event: revenue.recordVerified, entityType: revenue_record, entityId: ":id"}

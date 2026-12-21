@@ -1,0 +1,9 @@
+schemaVersion: 2
+name: "{{name}}"
+version: 1.0.0
+engine: ">=1.1.2"
+actions:
+  list:
+    permission: "{{name}}:list"
+    read: {type: "{{prefix}}_record", fields: [slug, title], expect: {}}
+    output: {type: json}

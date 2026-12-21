@@ -1,0 +1,27 @@
+schemaVersion: 1
+engine: ">=1.1.2"
+routes:
+  - id: crmIngestLead
+    method: POST
+    permission: crm:ingestLead
+    capability: crmLocal
+    review: required
+    idempotency: required
+    params:
+      id: {in: body, type: string, required: true, maxLength: 64}
+      source: {in: body, type: string, required: true, maxLength: 64}
+      sourceId: {in: body, type: string, required: true, maxLength: 64}
+      owner: {in: body, type: string, required: true, maxLength: 64}
+      consent: {in: body, type: bool, required: true}
+      requestedDemo: {in: body, type: bool, required: true}
+      requestedQuote: {in: body, type: bool, required: true}
+      hasTimeline: {in: body, type: bool, required: true}
+      segment: {in: body, type: string, required: true, maxLength: 64}
+      channel: {in: body, type: string, required: true, maxLength: 64}
+      nextDay: {in: body, type: int, required: true, min: 0, max: 1000000000}
+      lastDay: {in: body, type: int, required: true, min: 0, max: 1000000000}
+    steps:
+      - {id: ingestLead, sql: sql/ingestLead.sql, expectAffected: 1}
+    respond: {shape: none}
+    emit:
+      - {event: crm.ingestLead, entityType: crm_record, entityId: ":id"}

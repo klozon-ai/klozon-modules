@@ -1,0 +1,48 @@
+schemaVersion: 1
+engine: ">=1.1.2"
+routes:
+  - id: crmQualifyLead
+    method: POST
+    permission: crm:qualifyLead
+    capability: crmLocal
+    idempotency: required
+    params:
+      id: {in: body, type: string, required: true, maxLength: 64}
+      version: {in: body, type: int, required: true, min: 1}
+    steps:
+      - {id: qualifyLead, sql: sql/qualifyLead.sql, expectAffected: 1}
+    respond: {shape: none}
+  - id: crmProposeLead
+    method: POST
+    permission: crm:proposeLead
+    capability: crmLocal
+    idempotency: required
+    params:
+      id: {in: body, type: string, required: true, maxLength: 64}
+      version: {in: body, type: int, required: true, min: 1}
+    steps:
+      - {id: proposeLead, sql: sql/proposeLead.sql, expectAffected: 1}
+    respond: {shape: none}
+  - id: crmWinLead
+    method: POST
+    permission: crm:winLead
+    capability: crmLocal
+    idempotency: required
+    params:
+      id: {in: body, type: string, required: true, maxLength: 64}
+      version: {in: body, type: int, required: true, min: 1}
+    steps:
+      - {id: winLead, sql: sql/winLead.sql, expectAffected: 1}
+    respond: {shape: none}
+  - id: crmLoseLead
+    method: POST
+    permission: crm:loseLead
+    capability: crmLocal
+    idempotency: required
+    params:
+      id: {in: body, type: string, required: true, maxLength: 64}
+      version: {in: body, type: int, required: true, min: 1}
+      stage: {in: body, type: string, required: true, enum: [new,qualified,proposal]}
+    steps:
+      - {id: loseLead, sql: sql/loseLead.sql, expectAffected: 1}
+    respond: {shape: none}

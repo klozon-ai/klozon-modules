@@ -1,0 +1,8 @@
+{
+  "action": "seoAudit",
+  "rows": [],
+  "expected": {
+    "sampled": 0,
+    "findings": []
+  }
+}

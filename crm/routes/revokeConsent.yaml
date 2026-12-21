@@ -1,0 +1,17 @@
+schemaVersion: 1
+engine: ">=1.1.2"
+routes:
+  - id: crmRevokeConsent
+    method: POST
+    permission: crm:revokeConsent
+    capability: crmLocal
+    review: required
+    idempotency: required
+    params:
+      id: {in: body, type: string, required: true, maxLength: 64}
+      version: {in: body, type: int, required: true, min: 1}
+    steps:
+      - {id: revokeConsent, sql: sql/revokeConsent.sql, expectAffected: 1}
+    respond: {shape: none}
+    emit:
+      - {event: crm.revokeConsent, entityType: crm_record, entityId: ":id"}

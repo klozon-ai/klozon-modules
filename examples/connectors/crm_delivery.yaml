@@ -1,0 +1,5 @@
+schemaVersion: 1
+name: crm_delivery
+method: POST
+url: https://example.invalid/crm_delivery
+bearer: true

@@ -1,0 +1,37 @@
+{
+  "action": "get",
+  "setup": [
+    {
+      "action": "create",
+      "params": {
+        "id": "sample"
+      }
+    },
+    {
+      "action": "advance",
+      "params": {
+        "id": "sample",
+        "version": "1"
+      }
+    }
+  ],
+  "params": {
+    "value": "sample"
+  },
+  "expected": [
+    {
+      "id": "sample",
+      "version": 2
+    }
+  ],
+  "reject": [
+    {
+      "action": "advance",
+      "params": {
+        "id": "sample",
+        "version": "1"
+      },
+      "code": "ROUTE_CONFLICT"
+    }
+  ]
+}

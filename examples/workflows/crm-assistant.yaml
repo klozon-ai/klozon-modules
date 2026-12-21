@@ -1,0 +1,19 @@
+schemaVersion: 1
+name: crm-assistant
+agent: crm-runner
+sync: true
+budget: 5
+inputs:
+  message:
+    type: string
+    required: true
+steps:
+  - id: answer
+    generate:
+      model: default
+      prompt: prompts/crm-assistant.md
+      tools: [crm.get, crm.leadPriority]
+      maxRounds: 3
+      maxToolCalls: 4
+    params:
+      message: "${input.message}"

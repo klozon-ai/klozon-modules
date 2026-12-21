@@ -1,0 +1,10 @@
+schemaVersion: 1
+name: priority-sample
+version: 1.0.0
+engine: ">=1.1.2"
+description: Synthetic CRM projection verification
+actions:
+  priority:
+    permission: priority-sample:read
+    view: priority_sample_priority
+    output: {type: json}

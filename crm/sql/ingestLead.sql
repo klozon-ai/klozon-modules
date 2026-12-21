@@ -1,0 +1,1 @@
+INSERT INTO m_crm__leads (site,id,source,source_id,owner,stage,version,consent,requested_demo,requested_quote,has_timeline,segment,channel,suppressed,next_day,last_day) VALUES (:site,:id,:source,:sourceId,:owner,'new',1,:consent,:requestedDemo,:requestedQuote,:hasTimeline,:segment,:channel,FALSE,:nextDay,:lastDay)

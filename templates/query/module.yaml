@@ -1,0 +1,11 @@
+schemaVersion: 2
+name: "{{name}}"
+version: 1.0.0
+engine: ">=1.1.2"
+actions:
+  get:
+    permission: "{{name}}:get"
+    view: "{{prefix}}_get"
+    input:
+      value: {type: string, required: true}
+    output: {type: json}

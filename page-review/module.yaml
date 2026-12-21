@@ -1,7 +1,7 @@
 schemaVersion: 1
 name: page-review
-version: 1.0.0
-engine: ">=0.1.0"
+version: 1.1.0
+engine: ">=1.1.2"
 description: Review a sample of published page titles and summaries
 actions:
   audit:
@@ -42,3 +42,26 @@ actions:
         slug: {type: string, required: true}
         title: {type: string, required: true}
         summary: {type: string, required: true}
+  seoAudit:
+    permission: content:page:read
+    read:
+      type: page
+      fields: [slug, title, summary, seoTitle, seoDescription]
+      expect: {title: string, seoTitle: string, seoDescription: text}
+      limit: 100
+    input:
+      maxTitle: {type: integer}
+      maxDescription: {type: integer}
+    entry: scripts/seoAudit.js
+    output:
+      type: object
+      properties:
+        sampled: {type: integer, required: true}
+        findings:
+          type: array
+          required: true
+          items:
+            type: object
+            properties:
+              slug: {type: string, required: true}
+              issues: {type: array, required: true, items: {type: string}}

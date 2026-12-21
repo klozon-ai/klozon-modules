@@ -1,0 +1,39 @@
+schemaVersion: 2
+name: ai-support
+version: 1.0.0
+engine: ">=1.1.2"
+description: Optional backend AI support module (prompt, session retention, feedback, lead intake, handoff, and restricted stats)
+actions:
+  sessionOpen:
+    route: aiSupportSessionOpen
+    description: Create or open an isolated support session for the current site and subject
+  messageRecord:
+    route: aiSupportMessageRecord
+    description: Record a support turn with explicit completion status when retention is enabled
+  sessionHistory:
+    route: aiSupportSessionHistory
+    description: Read retained messages owned by the current site, session, and subject
+    tool:
+      enabled: true
+      description: Read recent messages for the current support session
+      fields: [turn_id, role, status, created_at]
+  sessionPurge:
+    route: aiSupportSessionPurge
+    description: Purge one expired support session by id and version
+  messagePurge:
+    route: aiSupportMessagePurge
+    description: Purge one retained support message by turn id and version
+  feedbackSubmit:
+    route: aiSupportFeedbackSubmit
+    description: Submit idempotent satisfaction feedback for a support turn
+  leadSubmit:
+    route: aiSupportLeadSubmit
+    description: Capture a consented support lead with idempotency
+  handoffRequest:
+    route: aiSupportHandoffRequest
+    description: Request idempotent human handoff and emit an outbox event
+  stats:
+    description: Restricted aggregated support statistics (counts only, no message bodies)
+    permission: ai_support:stats
+    view: ai_support_stats
+    output: { type: json }

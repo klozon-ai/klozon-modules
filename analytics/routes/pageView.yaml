@@ -1,0 +1,18 @@
+schemaVersion: 1
+engine: ">=1.1.2"
+routes:
+  - id: analyticsPageView
+    method: POST
+    permission: analytics:pageView
+    capability: analytics
+    review: required
+    idempotency: required
+    params:
+      batch: {in: body, type: string, required: true, maxLength: 64}
+      id: {in: body, type: string, required: true, maxLength: 64}
+      eventId: {in: body, type: string, required: true, maxLength: 64}
+      version: {in: body, type: int, required: true, min: 1}
+    steps:
+      - {id: pageViewEvent, sql: sql/pageViewEvent.sql, expectAffected: 1}
+      - {id: pageView, sql: sql/pageView.sql, expectAffected: 1}
+    respond: {shape: none}

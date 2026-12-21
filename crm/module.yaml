@@ -1,9 +1,22 @@
 schemaVersion: 1
 name: crm
-version: 1.0.0
-engine: ">=0.1.0"
+version: 1.2.0
+engine: ">=1.1.2"
 description: CRM · 商机阶段、责任人和跟进队列
 actions:
+  create:
+    route: crmCreate
+    description: 创建新商机
+  get:
+    route: crmGet
+    description: 查询本站商机
+    tool:
+      enabled: true
+      description: Query a CRM lead record for the current site
+      fields: [id, owner, stage, version, consent]
+  advance:
+    route: crmAdvance
+    description: 按当前版本把新商机推进到已确认
   update:
     permission: crm:update
     entry: scripts/update.js
@@ -74,3 +87,42 @@ actions:
               stage: {"type": "string", "required": true}
               overdueDays: {"type": "integer", "required": true}
           required: true
+  ingestLead:
+    route: crmIngestLead
+  revokeConsent:
+    route: crmRevokeConsent
+  followUp:
+    route: crmFollowUp
+  leadPriority:
+    permission: crm:leadPriority
+    view: crm_leadPriority
+    output: {type: json}
+    tool:
+      enabled: true
+      description: Inspect ranked CRM leads with active consent
+      fields: [id, owner, stage, priority]
+  dueQueue:
+    permission: crm:dueQueue
+    view: crm_dueQueue
+    input:
+      day: {type: integer, required: true}
+    output: {type: json}
+  eligibleRecipients:
+    permission: crm:eligibleRecipients
+    view: crm_eligibleRecipients
+    input:
+      segment: {type: string, required: true}
+      channel: {type: string, required: true}
+      day: {type: integer, required: true}
+    output: {type: json}
+  recordDelivery:
+    route: crmRecordDelivery
+    description: Record an independently verified delivery receipt and update cooldown
+  qualifyLead:
+    route: crmQualifyLead
+  proposeLead:
+    route: crmProposeLead
+  winLead:
+    route: crmWinLead
+  loseLead:
+    route: crmLoseLead

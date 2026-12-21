@@ -1,0 +1,14 @@
+schemaVersion: 1
+name: batch-sample
+version: 1.0.0
+engine: ">=1.1.2"
+actions:
+  record:
+    route: recordBatch
+    description: Store validated measurements from published source records
+  adjust:
+    route: adjustBatchRecord
+    description: Adjust one record after independent approval
+  notify:
+    route: recordNotification
+    description: Accept a trusted notification with a unique key

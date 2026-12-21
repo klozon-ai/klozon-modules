@@ -1,0 +1,20 @@
+schemaVersion: 1
+engine: ">=1.1.2"
+routes:
+  - id: analyticsStartSession
+    method: POST
+    permission: analytics:startSession
+    capability: analytics
+    review: required
+    idempotency: required
+    params:
+      batch: {in: body, type: string, required: true, maxLength: 64}
+      id: {in: body, type: string, required: true, maxLength: 64}
+      visitor: {in: body, type: string, required: true, maxLength: 64}
+      channel: {in: body, type: string, required: true, maxLength: 64}
+      eventId: {in: body, type: string, required: true, maxLength: 64}
+    steps:
+      - {id: checkBatch, sql: sql/checkBatch.sql, expectRows: 1, columns: {id: string}}
+      - {id: startSession, sql: sql/startSession.sql, expectAffected: 1}
+      - {id: startEvent, sql: sql/startEvent.sql, expectAffected: 1}
+    respond: {shape: none}

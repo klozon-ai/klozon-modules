@@ -1,0 +1,9 @@
+schemaVersion: 1
+name: {{name}}
+agent: {{name}}-worker
+budget: 1
+steps:
+  - id: get
+    run: {{name}}.get
+    params: {value: sample}
+    units: 1

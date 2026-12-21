@@ -1,0 +1,15 @@
+schemaVersion: 1
+engine: ">=1.1.2"
+routes:
+  - id: revenueRegisterSource
+    method: POST
+    permission: revenue:registerSource
+    capability: revenue
+    review: required
+    idempotency: required
+    params:
+      id: {in: body, type: string, required: true, maxLength: 64}
+      currency: {in: body, type: string, required: true, maxLength: 3, pattern: "^[A-Z]{3}$"}
+    steps:
+      - {id: registerSource, sql: sql/registerSource.sql, expectAffected: 1}
+    respond: {shape: none}

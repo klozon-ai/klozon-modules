@@ -161,6 +161,12 @@ def main():
     if not cli:
         parser.error("provide --klz /path/to/klz")
     binary = Path(cli).resolve()
+    from check_templates import verify
+    verify(binary)
+    from check_official import verify as verify_official
+    from check_outcome import verify as verify_outcome
+    verify_official(binary)
+    verify_outcome(binary)
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
@@ -188,7 +194,16 @@ def main():
         names = sorted(sources)
         for name in names:
             run(author, "add", sources[name])
-            run(author, "module", "pack", name, "--test", "--out", dist / (name + ".tgz"))
+            # Changed packages receive new immutable artifact names. Keep legacy URLs.
+            version=run(author,"module","inspect",name)["module"]["version"]
+            historical=[entry for index in (ROOT/"legacy/catalogs").glob("*/modules.json")
+                        for entry in json.loads(index.read_text())["modules"]
+                        if entry["name"]==name and entry["version"]==version]
+            filename=historical[0]["file"] if historical else f"{name}-{version}.tgz"
+            run(author, "module", "pack", name, "--test", "--out", dist / filename)
+            if historical and not all(entry["integrity"]=="sha256:"+hashlib.sha256((dist/filename).read_bytes()).hexdigest() for entry in historical):
+                raise RuntimeError("module version reused with different source: "+name)
+        shutil.copyfile(ROOT/"catalog-transitions.json",dist/"transitions.json")
         pin = run(author, "module", "index", dist)["catalogIntegrity"]
         flags = ["--registry", dist, "--catalog-integrity", pin]
         results = run(consumer, "module", "search", *flags)
@@ -196,9 +211,16 @@ def main():
             raise RuntimeError("headless compatibility check failed")
         for name in names:
             run(consumer, "add", name, *flags)
+        # Only the temporary catalog consumer applies migrations. Installation never does.
+        for name in names:
+            plan = run(consumer, "module", "migrate", name, "--dry-run")
+            if plan.get("pending"):
+                run(consumer, "module", "migrate", name, "--confirm", plan["digest"])
         passed = run(consumer, "module", "test")
         for category in ("connectors","workflows"):
             shutil.copytree(ROOT/"examples"/category, consumer/category, dirs_exist_ok=True)
+        # Original anonymous-candidate workflow stays available as a locked compatibility fixture.
+        shutil.copyfile(ROOT/"examples/legacy/workflows/outreach-review.yaml",consumer/"workflows/outreach-review.yaml")
         assert len(run(consumer,"workflow","list")) >= 3
         baseline = run(consumer, "change", "plan", "--gate")
         assert baseline["gatePassed"] and baseline["actions"]
@@ -240,9 +262,17 @@ def main():
                     raise RuntimeError(f"outdated {dest}")
             else:
                 shutil.copyfile(f, dest)
-        if set(f.name for f in target.glob("*.tgz")) != set(f.name for f in dist.glob("*.tgz")):
-            raise RuntimeError("unexpected archives in dist")
+        historical={f.name for f in (ROOT/"legacy/catalogs").glob("*/*.tgz")}
+        extras=set(f.name for f in target.glob("*.tgz"))-set(f.name for f in dist.glob("*.tgz"))
+        if not extras <= historical:
+            raise RuntimeError("untracked historical archive")
+        for name in extras:
+            raw=(target/name).read_bytes()
+            if not any(p.read_bytes()==raw for p in (ROOT/"legacy/catalogs").glob("*/"+name)):
+                raise RuntimeError("historical artifact changed: "+name)
         print(len(names), "modules,", sum(len(m["passed"]) for m in passed), "fixtures,", pin)
+        from check_legacy import verify as verify_legacy
+        verify_legacy(binary)
 
 
 if __name__ == "__main__":

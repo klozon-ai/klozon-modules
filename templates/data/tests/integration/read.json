@@ -1,0 +1,1 @@
+{"action": "list", "contents": [{"type": "{{prefix}}_record", "slug": "sample", "title": "Sample"}], "expected": [{"slug": "sample", "title": "Sample"}]}

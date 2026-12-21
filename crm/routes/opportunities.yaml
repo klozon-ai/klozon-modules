@@ -1,0 +1,42 @@
+schemaVersion: 1
+engine: ">=1.1.2"
+routes:
+  - id: crmCreate
+    method: POST
+    permission: crm:create
+    capability: crm
+    review: required
+    idempotency: required
+    params:
+      recordId: {in: body, type: string, required: true, maxLength: 64}
+      owner: {in: body, type: string, required: true, maxLength: 128}
+    steps:
+      - {id: create, sql: sql/create.sql, expectAffected: 1}
+      - {id: result, sql: sql/get.sql}
+    respond: {status: 201, shape: single, from: result}
+    emit:
+      - {event: crm.created, entityType: opportunity, entityId: ":recordId"}
+  - id: crmGet
+    method: GET
+    permission: crm:get
+    capability: crm
+    params:
+      recordId: {in: query, type: string, required: true, maxLength: 64}
+    steps:
+      - {id: result, sql: sql/get.sql}
+    respond: {shape: single, from: result}
+  - id: crmAdvance
+    method: POST
+    permission: crm:advance
+    capability: crm
+    review: required
+    idempotency: required
+    params:
+      recordId: {in: body, type: string, required: true, maxLength: 64}
+      version: {in: body, type: int, required: true, min: 0}
+    steps:
+      - {id: advance, sql: sql/advance.sql, expectAffected: 1}
+      - {id: result, sql: sql/get.sql}
+    respond: {shape: single, from: result}
+    emit:
+      - {event: crm.advanced, entityType: opportunity, entityId: ":recordId"}

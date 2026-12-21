@@ -1,0 +1,31 @@
+schemaVersion: 1
+name: ai-support-chat
+agent: support-runner
+requiresCapability: aiSupport
+sync: true
+budget: 5
+inputs:
+  message:
+    type: string
+    required: true
+  lang:
+    type: string
+    default: zh
+  previous:
+    type: string
+    default: ""
+steps:
+  - id: answer
+    generate:
+      model: default
+      prompt: prompts/assistant.md
+      retrieve: true
+      types: [page]
+      limit: 5
+      maxChars: 3200
+      maxRounds: 2
+      maxToolCalls: 2
+    params:
+      message: "${input.message}"
+      lang: "${input.lang}"
+      previous: "${input.previous}"

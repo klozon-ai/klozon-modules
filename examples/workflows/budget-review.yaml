@@ -1,0 +1,34 @@
+schemaVersion: 1
+name: budget-review
+agent: budget-worker
+budget: 2
+inputs:
+  campaigns:
+    type: "array"
+    items:
+      type: "object"
+      properties:
+        id: {"type": "string", "required": true}
+        sessions: {"type": "integer", "required": true}
+        orders: {"type": "integer", "required": true}
+        spend: {"type": "integer", "required": true}
+        revenue: {"type": "integer", "required": true}
+        cap: {"type": "integer", "required": true}
+    required: true
+  budget: {"type": "integer", "required": true}
+  currency: {"type": "string", "required": true}
+  minimumSessions: {"type": "integer", "required": true}
+steps:
+  - id: plan
+    run: cmo.plan
+    params:
+      campaigns: "${input.campaigns}"
+      budget: "${input.budget}"
+      currency: "${input.currency}"
+      minimumSessions: "${input.minimumSessions}"
+    units: 1
+  - id: review
+    run: cmo.reviewPlan
+    approval: true
+    params: {plan: "${plan}"}
+    units: 1

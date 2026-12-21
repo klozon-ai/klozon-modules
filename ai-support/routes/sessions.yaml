@@ -1,0 +1,86 @@
+schemaVersion: 1
+engine: ">=1.1.2"
+routes:
+  - id: aiSupportSessionOpen
+    method: POST
+    permission: ai_support:session:write
+    capability: aiSupport
+    subject: required
+    idempotency: required
+    params:
+      sessionId: { in: body, type: string, required: true, maxLength: 64 }
+      lang: { in: body, type: string, default: zh, enum: [zh, en] }
+      expiresAt: { in: body, type: int, required: true, min: 1 }
+      createdAt: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - { id: open, sql: sql/session_open.sql, expectAffected: 1 }
+      - { id: result, sql: sql/session_get.sql }
+    respond: { status: 201, shape: single, from: result }
+
+  - id: aiSupportMessageRecord
+    method: POST
+    permission: ai_support:history:write
+    capability: aiSupportRetention
+    subject: required
+    idempotency: required
+    params:
+      turnId: { in: body, type: string, required: true, maxLength: 64 }
+      sessionId: { in: body, type: string, required: true, maxLength: 64 }
+      role: { in: body, type: string, required: true, enum: [user, assistant] }
+      content: { in: body, type: string, required: true, maxLength: 4000 }
+      status: { in: body, type: string, required: true, enum: [completed, incomplete] }
+      createdAt: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - { id: record, sql: sql/message_record.sql, expectAffected: 1 }
+      - { id: result, sql: sql/message_get.sql }
+    respond: { status: 201, shape: single, from: result }
+
+  - id: aiSupportSessionHistory
+    method: GET
+    permission: ai_support:history:read
+    capability: aiSupportRetention
+    subject: required
+    params:
+      sessionId: { in: query, type: string, required: true, maxLength: 64 }
+    steps:
+      - { id: rows, sql: sql/session_history.sql }
+    respond: { status: 200, shape: list, from: rows, maxRows: 50 }
+
+  - id: aiSupportSessionPurge
+    method: POST
+    permission: ai_support:history:purge
+    approvalPermission: ai_support:history:approve
+    capability: aiSupportRetention
+    review: required
+    idempotency: required
+    params:
+      sessionId: { in: body, type: string, required: true, maxLength: 64 }
+      nowUnix: { in: body, type: int, required: true, min: 1 }
+      version: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - id: preview
+        sql: sql/session_get_by_id.sql
+        reviewDiff: true
+        expectRows: 1
+        columns: { session_id: string, expires_at: int, version: int }
+      - { id: purgeSessions, sql: sql/purge_sessions.sql, expectAffected: 1 }
+    respond: { status: 200, shape: none }
+
+  - id: aiSupportMessagePurge
+    method: POST
+    permission: ai_support:history:purge
+    approvalPermission: ai_support:history:approve
+    capability: aiSupportRetention
+    review: required
+    idempotency: required
+    params:
+      turnId: { in: body, type: string, required: true, maxLength: 64 }
+      version: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - id: preview
+        sql: sql/message_get_by_id.sql
+        reviewDiff: true
+        expectRows: 1
+        columns: { turn_id: string, session_id: string, status: string, version: int }
+      - { id: purgeMsgs, sql: sql/purge_messages.sql, expectAffected: 1 }
+    respond: { status: 200, shape: none }

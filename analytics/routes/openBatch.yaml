@@ -1,0 +1,15 @@
+schemaVersion: 1
+engine: ">=1.1.2"
+routes:
+  - id: analyticsOpenBatch
+    method: POST
+    permission: analytics:openBatch
+    capability: analytics
+    review: required
+    idempotency: required
+    params:
+      id: {in: body, type: string, required: true, maxLength: 64}
+      source: {in: body, type: string, required: true, maxLength: 64}
+    steps:
+      - {id: openBatch, sql: sql/openBatch.sql, expectAffected: 1}
+    respond: {shape: none}

@@ -1,0 +1,1 @@
+{"action": "reviewPlan", "params": {"plan": {"currency": "USD", "remaining": 100, "plan": []}}, "expected": {"currency": "USD", "remaining": 100, "plan": []}}

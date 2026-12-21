@@ -1,0 +1,899 @@
+{
+  "schemaVersion": 1,
+  "modules": [
+    {
+      "name": "analytics",
+      "version": "1.0.0",
+      "engine": "\u003e=0.1.0",
+      "description": "Analytics · 访问、访客和渠道表现",
+      "file": "analytics.tgz",
+      "integrity": "sha256:e49d9fdbfcd0aaa009f5cd8fe95b02a2bd9fc0f1e0ecc85e5fe6c20262ac16f5",
+      "actions": {
+        "report": {
+          "permission": "analytics:report",
+          "input": {
+            "sessions": {
+              "type": "array",
+              "required": true,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "channel": {
+                    "type": "string",
+                    "required": true
+                  },
+                  "converted": {
+                    "type": "boolean",
+                    "required": true
+                  },
+                  "id": {
+                    "type": "string",
+                    "required": true
+                  },
+                  "views": {
+                    "type": "integer",
+                    "required": true
+                  },
+                  "visitor": {
+                    "type": "string",
+                    "required": true
+                  }
+                }
+              }
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "bounce": {
+                "type": "number"
+              },
+              "bounced": {
+                "type": "integer",
+                "required": true
+              },
+              "channels": {
+                "type": "array",
+                "required": true,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "channel": {
+                      "type": "string",
+                      "required": true
+                    },
+                    "converted": {
+                      "type": "integer",
+                      "required": true
+                    },
+                    "rate": {
+                      "type": "number",
+                      "required": true
+                    },
+                    "sessions": {
+                      "type": "integer",
+                      "required": true
+                    }
+                  }
+                }
+              },
+              "conversion": {
+                "type": "number"
+              },
+              "converted": {
+                "type": "integer",
+                "required": true
+              },
+              "sessions": {
+                "type": "integer",
+                "required": true
+              },
+              "views": {
+                "type": "integer",
+                "required": true
+              },
+              "visitors": {
+                "type": "integer",
+                "required": true
+              }
+            }
+          },
+          "entry": "scripts/report.js"
+        }
+      }
+    },
+    {
+      "name": "cmo",
+      "version": "1.0.0",
+      "engine": "\u003e=0.1.0",
+      "description": "CMO · 渠道复盘和实验预算建议",
+      "file": "cmo.tgz",
+      "integrity": "sha256:414bf91351eb0f51d0a151986145fead1b3092b9fcfb6131ee0197fa8c84de01",
+      "actions": {
+        "plan": {
+          "permission": "cmo:plan",
+          "input": {
+            "budget": {
+              "type": "integer",
+              "required": true
+            },
+            "campaigns": {
+              "type": "array",
+              "required": true,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "cap": {
+                    "type": "integer",
+                    "required": true
+                  },
+                  "id": {
+                    "type": "string",
+                    "required": true
+                  },
+                  "orders": {
+                    "type": "integer",
+                    "required": true
+                  },
+                  "revenue": {
+                    "type": "integer",
+                    "required": true
+                  },
+                  "sessions": {
+                    "type": "integer",
+                    "required": true
+                  },
+                  "spend": {
+                    "type": "integer",
+                    "required": true
+                  }
+                }
+              }
+            },
+            "currency": {
+              "type": "string",
+              "required": true
+            },
+            "minimumSessions": {
+              "type": "integer",
+              "required": true
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "currency": {
+                "type": "string",
+                "required": true
+              },
+              "plan": {
+                "type": "array",
+                "required": true,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "allocation": {
+                      "type": "integer",
+                      "required": true
+                    },
+                    "cap": {
+                      "type": "integer",
+                      "required": true
+                    },
+                    "conversion": {
+                      "type": "number"
+                    },
+                    "decision": {
+                      "type": "string",
+                      "required": true
+                    },
+                    "id": {
+                      "type": "string",
+                      "required": true
+                    },
+                    "roas": {
+                      "type": "number"
+                    }
+                  }
+                }
+              },
+              "remaining": {
+                "type": "integer",
+                "required": true
+              }
+            }
+          },
+          "entry": "scripts/plan.js"
+        }
+      }
+    },
+    {
+      "name": "crm",
+      "version": "1.1.0",
+      "engine": "\u003e=1.1.2",
+      "description": "CRM · 商机阶段、责任人和跟进队列",
+      "file": "crm.tgz",
+      "integrity": "sha256:563f490158893c7347d9a0d17d431c079f22b3dcc2a2e12364ed9e9d57c1ed00",
+      "actions": {
+        "advance": {
+          "route": "crmAdvance",
+          "description": "按当前版本把新商机推进到已确认"
+        },
+        "create": {
+          "route": "crmCreate",
+          "description": "创建新商机"
+        },
+        "get": {
+          "route": "crmGet",
+          "description": "查询本站商机"
+        },
+        "queue": {
+          "permission": "crm:queue",
+          "input": {
+            "day": {
+              "type": "integer",
+              "required": true
+            },
+            "records": {
+              "type": "array",
+              "required": true,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "consent": {
+                    "type": "boolean",
+                    "required": true
+                  },
+                  "id": {
+                    "type": "string",
+                    "required": true
+                  },
+                  "nextDay": {
+                    "type": "integer",
+                    "required": true
+                  },
+                  "owner": {
+                    "type": "string",
+                    "required": true
+                  },
+                  "stage": {
+                    "type": "string",
+                    "required": true
+                  },
+                  "updatedDay": {
+                    "type": "integer",
+                    "required": true
+                  },
+                  "version": {
+                    "type": "integer",
+                    "required": true
+                  }
+                }
+              }
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "counts": {
+                "type": "object",
+                "required": true,
+                "properties": {
+                  "lost": {
+                    "type": "integer",
+                    "required": true
+                  },
+                  "new": {
+                    "type": "integer",
+                    "required": true
+                  },
+                  "proposal": {
+                    "type": "integer",
+                    "required": true
+                  },
+                  "qualified": {
+                    "type": "integer",
+                    "required": true
+                  },
+                  "won": {
+                    "type": "integer",
+                    "required": true
+                  }
+                }
+              },
+              "due": {
+                "type": "array",
+                "required": true,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "required": true
+                    },
+                    "overdueDays": {
+                      "type": "integer",
+                      "required": true
+                    },
+                    "owner": {
+                      "type": "string",
+                      "required": true
+                    },
+                    "stage": {
+                      "type": "string",
+                      "required": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "entry": "scripts/queue.js"
+        },
+        "update": {
+          "permission": "crm:update",
+          "input": {
+            "consent": {
+              "type": "boolean",
+              "required": true
+            },
+            "day": {
+              "type": "integer",
+              "required": true
+            },
+            "nextDay": {
+              "type": "integer",
+              "required": true
+            },
+            "owner": {
+              "type": "string",
+              "required": true
+            },
+            "record": {
+              "type": "object",
+              "required": true,
+              "properties": {
+                "consent": {
+                  "type": "boolean",
+                  "required": true
+                },
+                "id": {
+                  "type": "string",
+                  "required": true
+                },
+                "nextDay": {
+                  "type": "integer",
+                  "required": true
+                },
+                "owner": {
+                  "type": "string",
+                  "required": true
+                },
+                "stage": {
+                  "type": "string",
+                  "required": true
+                },
+                "updatedDay": {
+                  "type": "integer",
+                  "required": true
+                },
+                "version": {
+                  "type": "integer",
+                  "required": true
+                }
+              }
+            },
+            "stage": {
+              "type": "string",
+              "required": true
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "consent": {
+                "type": "boolean",
+                "required": true
+              },
+              "id": {
+                "type": "string",
+                "required": true
+              },
+              "nextDay": {
+                "type": "integer",
+                "required": true
+              },
+              "owner": {
+                "type": "string",
+                "required": true
+              },
+              "stage": {
+                "type": "string",
+                "required": true
+              },
+              "updatedDay": {
+                "type": "integer",
+                "required": true
+              },
+              "version": {
+                "type": "integer",
+                "required": true
+              }
+            }
+          },
+          "entry": "scripts/update.js"
+        }
+      },
+      "migrations": [
+        "migrations/0001_opportunities.sql"
+      ]
+    },
+    {
+      "name": "funnel-review",
+      "version": "1.0.0",
+      "engine": "\u003e=0.1.0",
+      "description": "Conversion funnel · 按同一批用户的分阶段人数分析转化和流失",
+      "file": "funnel-review.tgz",
+      "integrity": "sha256:19a1e176541e6a58cca98d61f02546eeedc5e8aac6243aa39b0c1b3bcae7803f",
+      "actions": {
+        "analyze": {
+          "permission": "funnel:analyze",
+          "input": {
+            "stages": {
+              "type": "array",
+              "required": true,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "required": true
+                  },
+                  "name": {
+                    "type": "string",
+                    "required": true
+                  }
+                }
+              }
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "conversion": {
+                "type": "number"
+              },
+              "measurable": {
+                "type": "boolean",
+                "required": true
+              },
+              "steps": {
+                "type": "array",
+                "required": true,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "conversion": {
+                      "type": "number"
+                    },
+                    "from": {
+                      "type": "string",
+                      "required": true
+                    },
+                    "lost": {
+                      "type": "integer",
+                      "required": true
+                    },
+                    "to": {
+                      "type": "string",
+                      "required": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "entry": "scripts/analyze.js"
+        }
+      }
+    },
+    {
+      "name": "lead-triage",
+      "version": "1.0.0",
+      "engine": "\u003e=0.1.0",
+      "description": "CRM lead triage · 仅按授权提供的匿名意向信号给出线索复核顺序",
+      "file": "lead-triage.tgz",
+      "integrity": "sha256:07565310b070332240e334e03b156568f63aeb3ec132e6818b295c0440a4dcbb",
+      "actions": {
+        "assess": {
+          "permission": "triage:assess",
+          "input": {
+            "consent": {
+              "type": "boolean",
+              "required": true
+            },
+            "hasTimeline": {
+              "type": "boolean",
+              "required": true
+            },
+            "requestedDemo": {
+              "type": "boolean",
+              "required": true
+            },
+            "requestedQuote": {
+              "type": "boolean",
+              "required": true
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "priority": {
+                "type": "string",
+                "required": true
+              },
+              "signals": {
+                "type": "array",
+                "required": true,
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "entry": "scripts/assess.js"
+        }
+      }
+    },
+    {
+      "name": "outreach",
+      "version": "1.0.0",
+      "engine": "\u003e=0.1.0",
+      "description": "主动拓客 · 授权客群筛选与外联提案",
+      "file": "outreach.tgz",
+      "integrity": "sha256:f102efb0e98b1fc6e4c2c6a19e87e13e5181b9642a1dc9baeb0ed56bacb8354a",
+      "actions": {
+        "prepare": {
+          "permission": "outreach:prepare",
+          "input": {
+            "campaign": {
+              "type": "string",
+              "required": true
+            },
+            "candidates": {
+              "type": "array",
+              "required": true,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "required": true
+                  },
+                  "lastDay": {
+                    "type": "integer"
+                  },
+                  "optIn": {
+                    "type": "boolean",
+                    "required": true
+                  },
+                  "segment": {
+                    "type": "string",
+                    "required": true
+                  },
+                  "suppressed": {
+                    "type": "boolean",
+                    "required": true
+                  }
+                }
+              }
+            },
+            "cooldown": {
+              "type": "integer",
+              "required": true
+            },
+            "day": {
+              "type": "integer",
+              "required": true
+            },
+            "limit": {
+              "type": "integer",
+              "required": true
+            },
+            "message": {
+              "type": "string",
+              "required": true
+            },
+            "requireRecipients": {
+              "type": "boolean"
+            },
+            "segment": {
+              "type": "string",
+              "required": true
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "campaign": {
+                "type": "string",
+                "required": true
+              },
+              "excluded": {
+                "type": "integer",
+                "required": true
+              },
+              "message": {
+                "type": "string",
+                "required": true
+              },
+              "selected": {
+                "type": "array",
+                "required": true,
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "entry": "scripts/prepare.js"
+        }
+      }
+    },
+    {
+      "name": "page-review",
+      "version": "1.0.0",
+      "engine": "\u003e=0.1.0",
+      "description": "Review a sample of published page titles and summaries",
+      "file": "page-review.tgz",
+      "integrity": "sha256:0cbefe6347c1dfb078570b6d0b143b0c0640e3280a4b4aa5f569ca64c2192c0d",
+      "actions": {
+        "audit": {
+          "description": "Flag missing summaries and long titles in the first 100 pages",
+          "permission": "content:page:read",
+          "input": {
+            "maxTitle": {
+              "type": "integer"
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "findings": {
+                "type": "array",
+                "required": true,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "required": true
+                    },
+                    "slug": {
+                      "type": "string",
+                      "required": true
+                    }
+                  }
+                }
+              },
+              "sampled": {
+                "type": "integer",
+                "required": true
+              }
+            }
+          },
+          "read": {
+            "expect": {
+              "title": "string"
+            },
+            "type": "page",
+            "fields": [
+              "slug",
+              "title",
+              "summary"
+            ],
+            "limit": 100
+          },
+          "entry": "scripts/audit.js"
+        },
+        "propose": {
+          "description": "Create an unpublished page from reviewed copy",
+          "permission": "content:page:write",
+          "input": {
+            "slug": {
+              "type": "string",
+              "required": true
+            },
+            "summary": {
+              "type": "string",
+              "required": true
+            },
+            "title": {
+              "type": "string",
+              "required": true
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string",
+                "required": true
+              },
+              "summary": {
+                "type": "string",
+                "required": true
+              },
+              "title": {
+                "type": "string",
+                "required": true
+              }
+            }
+          },
+          "entry": "scripts/propose.js",
+          "draft": "page"
+        }
+      }
+    },
+    {
+      "name": "revenue",
+      "version": "1.0.0",
+      "engine": "\u003e=0.1.0",
+      "description": "Revenue · 按币种汇总收款、退款和费用",
+      "file": "revenue.tgz",
+      "integrity": "sha256:bdd0e0b9af74334255b9d54e5c5d8a771a687fc86fe9cf2f896bbc138ec018ae",
+      "actions": {
+        "report": {
+          "permission": "revenue:report",
+          "input": {
+            "transactions": {
+              "type": "array",
+              "required": true,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "integer",
+                    "required": true
+                  },
+                  "currency": {
+                    "type": "string",
+                    "required": true
+                  },
+                  "id": {
+                    "type": "string",
+                    "required": true
+                  },
+                  "kind": {
+                    "type": "string",
+                    "required": true
+                  }
+                }
+              }
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "currencies": {
+                "type": "array",
+                "required": true,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "captured": {
+                      "type": "integer",
+                      "required": true
+                    },
+                    "currency": {
+                      "type": "string",
+                      "required": true
+                    },
+                    "fees": {
+                      "type": "integer",
+                      "required": true
+                    },
+                    "net": {
+                      "type": "integer",
+                      "required": true
+                    },
+                    "payments": {
+                      "type": "integer",
+                      "required": true
+                    },
+                    "refunds": {
+                      "type": "integer",
+                      "required": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "entry": "scripts/report.js"
+        }
+      }
+    },
+    {
+      "name": "seo-audit",
+      "version": "1.0.0",
+      "engine": "\u003e=0.1.0",
+      "description": "SEO metadata audit · 页面标题和描述缺失、过长与重复检查",
+      "file": "seo-audit.tgz",
+      "integrity": "sha256:7500629d967612964d94f9723b80b4ed8433ea2327ff2894ee22464675da447a",
+      "actions": {
+        "audit": {
+          "permission": "content:page:read",
+          "input": {
+            "maxDescription": {
+              "type": "integer"
+            },
+            "maxTitle": {
+              "type": "integer"
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "findings": {
+                "type": "array",
+                "required": true,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "issues": {
+                      "type": "array",
+                      "required": true,
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "slug": {
+                      "type": "string",
+                      "required": true
+                    }
+                  }
+                }
+              },
+              "sampled": {
+                "type": "integer",
+                "required": true
+              }
+            }
+          },
+          "read": {
+            "expect": {
+              "seoDescription": "text",
+              "seoTitle": "string",
+              "title": "string"
+            },
+            "type": "page",
+            "fields": [
+              "slug",
+              "title",
+              "summary",
+              "seoTitle",
+              "seoDescription"
+            ],
+            "limit": 100
+          },
+          "entry": "scripts/audit.js"
+        }
+      }
+    },
+    {
+      "frontend": {
+        "element": "klozon-chat",
+        "entry": "public/klozon-chat.js",
+        "capability": "aiSupport"
+      },
+      "name": "support",
+      "version": "2.1.0",
+      "engine": "\u003e=1.0.0",
+      "description": "AI 客服 · Klozon Chat with streaming answers and source links",
+      "file": "support.tgz",
+      "integrity": "sha256:4863eba6c3aa7d3df6eb5a2d31ac6a4d7d856aa36f3d6cff9723cd4db8f01f92",
+      "actions": {}
+    }
+  ]
+}

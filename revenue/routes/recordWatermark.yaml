@@ -1,0 +1,16 @@
+schemaVersion: 1
+engine: ">=1.1.2"
+routes:
+  - id: revenueRecordWatermark
+    method: POST
+    permission: revenue:recordWatermark
+    capability: revenue
+    review: required
+    idempotency: required
+    params:
+      id: {in: body, type: string, required: true, maxLength: 64}
+      version: {in: body, type: int, required: true, min: 1}
+      watermark: {in: body, type: int, required: true, min: 0, max: 1000000000}
+    steps:
+      - {id: recordWatermark, sql: sql/recordWatermark.sql, expectAffected: 1}
+    respond: {shape: none}

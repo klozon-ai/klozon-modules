@@ -1,6 +1,7 @@
 schemaVersion: 1
 name: crm-sync
 agent: crm-worker
+denyCapabilities: [crm, crmLocal]
 budget: 3
 inputs:
   record:

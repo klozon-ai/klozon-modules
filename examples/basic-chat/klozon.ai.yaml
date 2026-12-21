@@ -1,0 +1,10 @@
+ai:
+  context:
+    capability: aiChat
+  chat:
+    capability: aiChat
+    model: default
+    types: [page]
+    limit: 5
+    maxChars: 3200
+    dailyUnits: 100

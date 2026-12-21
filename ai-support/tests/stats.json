@@ -1,0 +1,6 @@
+{
+  "name": "ai-support-stats-empty",
+  "action": "stats",
+  "params": {},
+  "expected": []
+}

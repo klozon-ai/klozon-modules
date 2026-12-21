@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "templates": [
+    {
+      "name": "business",
+      "file": "business.tgz",
+      "integrity": "sha256:6c5418b55c0da53a30513c7609be735fb4779a48a4e03c87c75d77f4fa07d8be"
+    },
+    {
+      "name": "data",
+      "file": "data.tgz",
+      "integrity": "sha256:6fe6a5b9039d26a6e636e5417c27f7176308dc4e3d833f0e6b546baf6732c19a"
+    },
+    {
+      "name": "query",
+      "file": "query.tgz",
+      "integrity": "sha256:5413928c802e5d0db0f35d330259d34856be7551d1c599f12d93ea1eda8053d8"
+    },
+    {
+      "name": "transaction",
+      "file": "transaction.tgz",
+      "integrity": "sha256:5154dc19074ffa42698417c71e7f0601642dee872b93354e89a77297fb9204e8"
+    },
+    {
+      "name": "workflow",
+      "file": "workflow.tgz",
+      "integrity": "sha256:09dd0f613c1b2e43306205015f031878025f4ec33e2f1f45b24be2a8110a3ec9"
+    },
+    {
+      "name": "script",
+      "file": "script.tgz",
+      "integrity": "sha256:4b702adc23fcb2fa36bbd6503cf64ab72319819b0594ae213bf5362fdb2e1cb7"
+    }
+  ]
+}

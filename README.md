@@ -105,3 +105,15 @@ klz fleet run review-cycle --site alpha --key trial-001 --dry-run
 ## 独立服务协议
 
 [私有回执示例](services/receipt/README.md) 和 [独立交易服务](services/commerce/README.md) 使用同一协议。按站点放置服务声明，显式配置可信源站，分别执行 services 和 handoff 验收。核心不加载服务代码。
+
+## 官方模块持久事实与兼容目录
+
+新版目录并存 CRM 1.2.0、Analytics 1.1.0、Revenue 1.1.0、Page Review 1.1.0 和 CMO 1.1.0。新版持久化动作具有独立权点及选用条件。原 lead-triage、outreach、funnel-review、seo-audit 名称继续提供原始试算语义。catalog-transitions.json 提供逐动作迁移提示，固定旧目录及归档见 legacy/catalogs/。
+
+采用新版前先查 module search 和 module inspect（可用 --registry 与 --catalog-integrity 查看迁移提示），核对旧工作流依赖，再审阅模块迁移、显式选择必要动作并逐项授权。CRM 本地写链路与外部 crm-sync 互斥。停止新选择和消费者后可以让隔离站点恢复固定旧目录；已有新写入的站点需先完成数据对账，不能覆盖数据库或安装来源锁。
+
+复现：scripts/check_official.py、scripts/check_legacy.py、scripts/check_outcome.py 和 scripts/pack.py。正式 dist 新版采用版本化制品名，未改版的原制品仍可按原摘要取得。历史目录内保留对应原文件名。
+
+### 无模块基础问答
+
+基础问答由引擎 AI 配置显式绑定，参见 [最小 headless 示例](examples/basic-chat/README.md)。仅需要发布知识、服务端模型配置和站点能力。旧 support 包及其工作流继续使用原入口，安装 support 不会自动启用新的基础问答。

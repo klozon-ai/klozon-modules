@@ -1,7 +1,7 @@
 schemaVersion: 1
 name: revenue
-version: 1.0.0
-engine: ">=0.1.0"
+version: 1.1.0
+engine: ">=1.1.2"
 description: Revenue · 按币种汇总收款、退款和费用
 actions:
   report:
@@ -33,3 +33,23 @@ actions:
               payments: {"type": "integer", "required": true}
               net: {"type": "integer", "required": true}
           required: true
+  registerSource:
+    route: revenueRegisterSource
+  recordVerified:
+    route: revenueRecordVerified
+  recordWatermark:
+    route: revenueRecordWatermark
+  sources:
+    permission: revenue:sources
+    view: revenue_sources
+    output: {type: json}
+  income:
+    permission: revenue:income
+    view: revenue_income
+    input:
+      source: {type: string, required: true}
+    output: {type: json}
+  incomeByCurrency:
+    permission: revenue:incomeByCurrency
+    view: revenue_incomeByCurrency
+    output: {type: json}

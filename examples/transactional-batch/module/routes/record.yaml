@@ -1,0 +1,72 @@
+schemaVersion: 1
+engine: ">=1.1.2"
+routes:
+  - id: recordBatch
+    method: POST
+    permission: sample:record
+    review: required
+    idempotency: required
+    params:
+      batch: {in: body, type: string, required: true, maxLength: 64}
+      items:
+        in: body
+        type: array
+        required: true
+        maxItems: 100
+        items:
+          type: object
+          properties:
+            slug: {type: string, required: true, maxLength: 64}
+    steps:
+      - id: sources
+        read:
+          type: measurement
+          fields: [slug, value]
+          expect: {value: number}
+          fixedPoint: {value: 2}
+          keysFrom: items.slug
+      - id: lines
+        forEach:
+          from: items
+          key: slug
+          match: sources.slug
+          maxRows: 100
+          onEmpty: reject
+          steps:
+            - {id: insert, sql: sql/insert.sql, expectAffected: 1}
+      - id: total
+        sql: sql/total.sql
+        expectRows: 1
+        columns: {count: int, units: int}
+        expectValues: {count: ":lines_count"}
+    respond: {shape: single, from: total}
+    emit:
+      - {event: sample.recorded, entityType: measurement_batch, entityId: ":batch"}
+  - id: adjustBatchRecord
+    method: PATCH
+    permission: sample:adjust
+    review: required
+    idempotency: required
+    approvalPermission: sample:approve
+    params:
+      batch: {in: body, type: string, required: true}
+      source: {in: body, type: string, required: true}
+      units: {in: body, type: int, required: true}
+      version: {in: body, type: int, required: true, min: 1}
+    steps:
+      - {id: current, sql: sql/current.sql, expectRows: 1, columns: {units: int, version: int}, reviewDiff: true}
+      - {id: adjust, sql: sql/adjust.sql, expectAffected: 1}
+      - {id: updated, sql: sql/current.sql, expectRows: 1, columns: {units: int, version: int}}
+    respond: {shape: single, from: updated}
+  - id: recordNotification
+    method: POST
+    permission: sample:notify
+    automatic: true
+    idempotency: required
+    params:
+      batch: {in: body, type: string, required: true}
+      source: {in: body, type: string, required: true}
+      units: {in: body, type: int, required: true}
+    steps:
+      - {id: record, sql: sql/notify.sql, expectAffected: 1}
+    respond: {shape: none}

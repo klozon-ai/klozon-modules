@@ -1,0 +1,12 @@
+schemaVersion: 1
+engine: ">=1.1.2"
+routes:
+  - id: {{prefix}}Create
+    method: POST
+    permission: "{{name}}:create"
+    idempotency: required
+    params:
+      id: {in: body, type: string, required: true}
+    steps:
+      - {id: insert, sql: sql/create.sql, expectAffected: 1}
+    respond: {shape: none}

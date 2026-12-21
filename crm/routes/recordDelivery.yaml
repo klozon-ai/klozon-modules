@@ -1,0 +1,21 @@
+schemaVersion: 1
+engine: ">=1.1.2"
+routes:
+  - id: crmRecordDelivery
+    method: POST
+    permission: crm:recordDelivery
+    capability: crmLocal
+    review: required
+    idempotency: required
+    params:
+      campaign: {in: body, type: string, required: true, maxLength: 64}
+      id: {in: body, type: string, required: true, maxLength: 64}
+      receipt: {in: body, type: string, required: true, maxLength: 64}
+      day: {in: body, type: int, required: true, min: 0, max: 1000000000}
+      version: {in: body, type: int, required: true, min: 1}
+    steps:
+      - {id: receipt, sql: sql/recordReceipt.sql, expectAffected: 1}
+      - {id: cooldown, sql: sql/recordCooldown.sql, expectAffected: 1}
+    respond: {shape: none}
+    emit:
+      - {event: crm.deliveryRecorded, entityType: crm_record, entityId: ":id"}

@@ -1,0 +1,1 @@
+INSERT INTO m_ai_support__messages (site, turn_id, session_id, subject, role, content, status, created_at, version) VALUES (:site, :turnId, :sessionId, :subject, :role, :content, :status, :createdAt, 1)

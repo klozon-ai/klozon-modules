@@ -1,0 +1,19 @@
+schemaVersion: 1
+engine: ">=1.1.2"
+routes:
+  - id: crmFollowUp
+    method: POST
+    permission: crm:followUp
+    capability: crmLocal
+    review: required
+    idempotency: required
+    params:
+      id: {in: body, type: string, required: true, maxLength: 64}
+      version: {in: body, type: int, required: true, min: 1}
+      owner: {in: body, type: string, required: true, maxLength: 64}
+      nextDay: {in: body, type: int, required: true, min: 0, max: 1000000000}
+    steps:
+      - {id: followUp, sql: sql/followUp.sql, expectAffected: 1}
+    respond: {shape: none}
+    emit:
+      - {event: crm.followUp, entityType: crm_record, entityId: ":id"}

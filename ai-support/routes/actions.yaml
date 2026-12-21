@@ -1,0 +1,55 @@
+schemaVersion: 1
+engine: ">=1.1.2"
+routes:
+  - id: aiSupportFeedbackSubmit
+    method: POST
+    permission: ai_support:feedback:write
+    capability: aiSupport
+    idempotency: required
+    params:
+      feedbackId: { in: body, type: string, required: true, maxLength: 64 }
+      sessionId: { in: body, type: string, required: true, maxLength: 64 }
+      turnId: { in: body, type: string, required: true, maxLength: 64 }
+      rating: { in: body, type: int, required: true, min: 1, max: 5 }
+      createdAt: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - { id: save, sql: sql/feedback_insert.sql, expectAffected: 1 }
+      - { id: result, sql: sql/feedback_get.sql }
+    respond: { status: 201, shape: single, from: result }
+
+  - id: aiSupportLeadSubmit
+    method: POST
+    permission: ai_support:lead:write
+    capability: aiSupport
+    idempotency: required
+    params:
+      leadId: { in: body, type: string, required: true, maxLength: 64 }
+      sessionId: { in: body, type: string, required: true, maxLength: 64 }
+      email: { in: body, type: string, required: true, maxLength: 256 }
+      topic: { in: body, type: string, required: true, maxLength: 128 }
+      consent: { in: body, type: int, required: true, min: 1, max: 1 }
+      createdAt: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - { id: save, sql: sql/lead_insert.sql, expectAffected: 1 }
+      - { id: result, sql: sql/lead_get.sql }
+    respond: { status: 201, shape: single, from: result }
+    emit:
+      - { event: ai_support.lead_captured, entityType: support_lead, entityId: ":leadId" }
+
+  - id: aiSupportHandoffRequest
+    method: POST
+    permission: ai_support:handoff:write
+    capability: aiSupport
+    subject: required
+    idempotency: required
+    params:
+      handoffId: { in: body, type: string, required: true, maxLength: 64 }
+      sessionId: { in: body, type: string, required: true, maxLength: 64 }
+      reason: { in: body, type: string, required: true, maxLength: 256 }
+      createdAt: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - { id: save, sql: sql/handoff_insert.sql, expectAffected: 1 }
+      - { id: result, sql: sql/handoff_get.sql }
+    respond: { status: 201, shape: single, from: result }
+    emit:
+      - { event: ai_support.handoff_requested, entityType: support_handoff, entityId: ":handoffId" }
