@@ -1,0 +1,1 @@
+UPDATE m_commerce__orders SET status = 'shipped', carrier = :carrier, tracking_no = :trackingNo, version = version + 1 WHERE site = :site AND order_no = :orderNo AND status = 'paid' AND version = :version

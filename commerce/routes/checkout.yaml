@@ -1,0 +1,118 @@
+schemaVersion: 1
+engine: ">=1.1.2"
+routes:
+  - id: commerceCheckout
+    method: POST
+    permission: commerce:order:write
+    capability: commerce
+    subject: required
+    review: required
+    idempotency: required
+    params:
+      orderNo: { in: body, type: string, required: true, maxLength: 64 }
+      currency: { in: body, type: string, default: CNY, enum: [CNY, USD, EUR] }
+      recipient: { in: body, type: string, required: true, maxLength: 128 }
+      address: { in: body, type: string, required: true, maxLength: 512 }
+      phone: { in: body, type: string, required: true, maxLength: 64 }
+      createdAt: { in: body, type: int, required: true, min: 1 }
+      items:
+        in: body
+        type: array
+        required: true
+        maxItems: 100
+        items:
+          type: object
+          properties:
+            productSlug: { type: string, required: true, maxLength: 128 }
+            quantity: { type: int, required: true, min: 1, max: 10000 }
+    steps:
+      - id: products
+        read:
+          type: product
+          fields: [slug, title, price, currency]
+          expect: { price: number, currency: string }
+          fixedPoint: { price: 2 }
+          keysFrom: items.productSlug
+      - { id: openOrder, sql: sql/order_insert.sql, expectAffected: 1 }
+      - id: lines
+        forEach:
+          from: items
+          key: productSlug
+          match: products.slug
+          maxRows: 100
+          onEmpty: reject
+          steps:
+            - id: stock
+              sql: sql/stock_read_line.sql
+              expectRows: 1
+              columns: { available: int, version: int }
+              capture: { stock_version: version }
+            - { id: reserve, sql: sql/stock_reserve.sql, expectAffected: 1 }
+            - { id: detail, sql: sql/order_item_insert.sql, expectAffected: 1 }
+            - { id: hold, sql: sql/reservation_insert.sql, expectAffected: 1 }
+      - id: summary
+        sql: sql/order_items_total.sql
+        expectRows: 1
+        columns: { count: int, total: int }
+        expectValues: { count: ":lines_count" }
+        capture: { computed_total: total }
+      - { id: finalize, sql: sql/order_finalize.sql, expectAffected: 1 }
+      - { id: result, sql: sql/order_get.sql }
+    respond: { status: 201, shape: single, from: result }
+    emit:
+      - { event: commerce.order_created, entityType: order, entityId: ":orderNo" }
+
+  - id: commerceCheckoutCart
+    method: POST
+    permission: commerce:order:write
+    capability: commerce
+    subject: required
+    review: required
+    idempotency: required
+    params:
+      orderNo: { in: body, type: string, required: true, maxLength: 64 }
+      currency: { in: body, type: string, default: CNY, enum: [CNY, USD, EUR] }
+      recipient: { in: body, type: string, required: true, maxLength: 128 }
+      address: { in: body, type: string, required: true, maxLength: 512 }
+      phone: { in: body, type: string, required: true, maxLength: 64 }
+      createdAt: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - id: cartRows
+        sql: sql/cart_list.sql
+        maxRows: 100
+        columns: { product_slug: string, quantity: int, version: int }
+      - id: products
+        read:
+          type: product
+          fields: [slug, title, price, currency]
+          expect: { price: number, currency: string }
+          fixedPoint: { price: 2 }
+          keysFrom: cartRows.product_slug
+      - { id: openOrder, sql: sql/order_insert.sql, expectAffected: 1 }
+      - id: lines
+        forEach:
+          from: cartRows
+          key: product_slug
+          match: products.slug
+          maxRows: 100
+          onEmpty: reject
+          steps:
+            - id: stock
+              sql: sql/stock_read_cart_line.sql
+              expectRows: 1
+              columns: { available: int, version: int }
+              capture: { stock_version: version }
+            - { id: reserve, sql: sql/stock_reserve_cart.sql, expectAffected: 1 }
+            - { id: detail, sql: sql/order_item_insert_cart.sql, expectAffected: 1 }
+            - { id: hold, sql: sql/reservation_insert_cart.sql, expectAffected: 1 }
+      - id: summary
+        sql: sql/order_items_total.sql
+        expectRows: 1
+        columns: { count: int, total: int }
+        expectValues: { count: ":lines_count" }
+        capture: { computed_total: total }
+      - { id: finalize, sql: sql/order_finalize.sql, expectAffected: 1 }
+      - { id: result, sql: sql/order_get.sql }
+    respond: { status: 201, shape: single, from: result }
+    emit:
+      - { event: commerce.order_created, entityType: order, entityId: ":orderNo" }

@@ -1,0 +1,1 @@
+INSERT INTO m_commerce__orders (site, order_no, subject, status, currency, total_minor, recipient, address, phone, created_at, version) VALUES (:site, :orderNo, :subject, 'pending', :currency, 0, :recipient, :address, :phone, :createdAt, 1)

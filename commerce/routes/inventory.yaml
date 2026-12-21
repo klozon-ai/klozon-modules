@@ -1,0 +1,50 @@
+schemaVersion: 1
+engine: ">=1.1.2"
+routes:
+  - id: commerceStockGet
+    method: GET
+    permission: commerce:inventory:read
+    capability: commerce
+    params:
+      productSlug: { in: query, type: string, required: true, maxLength: 128 }
+    steps:
+      - { id: stock, sql: sql/stock_get.sql }
+    respond: { status: 200, shape: single, from: stock }
+
+  - id: commerceStockInit
+    method: POST
+    permission: commerce:inventory:write
+    capability: commerce
+    idempotency: required
+    params:
+      productSlug: { in: body, type: string, required: true, maxLength: 128 }
+      available: { in: body, type: int, required: true, min: 0, max: 1000000 }
+    steps:
+      - { id: init, sql: sql/stock_init.sql, expectAffected: 1 }
+      - { id: stock, sql: sql/stock_get.sql }
+    respond: { status: 201, shape: single, from: stock }
+    emit:
+      - { event: commerce.inventory_initialized, entityType: inventory, entityId: ":productSlug" }
+
+  - id: commerceStockAdjust
+    method: PATCH
+    permission: commerce:inventory:write
+    approvalPermission: commerce:inventory:approve
+    capability: commerce
+    review: required
+    idempotency: required
+    params:
+      productSlug: { in: body, type: string, required: true, maxLength: 128 }
+      available: { in: body, type: int, required: true, min: 0, max: 1000000 }
+      version: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - id: current
+        sql: sql/stock_get.sql
+        reviewDiff: true
+        expectRows: 1
+        columns: { product_slug: string, available: int, reserved: int, version: int }
+      - { id: adjust, sql: sql/stock_adjust.sql, expectAffected: 1 }
+      - { id: updated, sql: sql/stock_get.sql, expectRows: 1, columns: { product_slug: string, available: int, reserved: int, version: int } }
+    respond: { status: 200, shape: single, from: updated }
+    emit:
+      - { event: commerce.inventory_adjusted, entityType: inventory, entityId: ":productSlug" }

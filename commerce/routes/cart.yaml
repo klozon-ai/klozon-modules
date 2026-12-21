@@ -1,0 +1,60 @@
+schemaVersion: 1
+engine: ">=1.1.2"
+routes:
+  - id: commerceCartGet
+    method: GET
+    permission: commerce:cart:read
+    capability: commerce
+    subject: required
+    steps:
+      - { id: items, sql: sql/cart_list.sql }
+    respond: { status: 200, shape: list, from: items, maxRows: 100 }
+
+  - id: commerceCartAdd
+    method: POST
+    permission: commerce:cart:write
+    capability: commerce
+    subject: required
+    idempotency: required
+    params:
+      productSlug: { in: body, type: string, required: true, maxLength: 128 }
+      quantity: { in: body, type: int, required: true, min: 1, max: 10000 }
+    steps:
+      - { id: add, sql: sql/cart_add.sql, expectAffected: 1 }
+      - { id: item, sql: sql/cart_get_item.sql }
+    respond: { status: 201, shape: single, from: item }
+
+  - id: commerceCartSetQuantity
+    method: PATCH
+    permission: commerce:cart:write
+    capability: commerce
+    subject: required
+    idempotency: required
+    params:
+      productSlug: { in: body, type: string, required: true, maxLength: 128 }
+      quantity: { in: body, type: int, required: true, min: 1, max: 10000 }
+      version: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - { id: set, sql: sql/cart_set_qty.sql, expectAffected: 1 }
+      - { id: item, sql: sql/cart_get_item.sql }
+    respond: { status: 200, shape: single, from: item }
+
+  - id: commerceCartRemove
+    method: DELETE
+    permission: commerce:cart:write
+    approvalPermission: commerce:cart:approve
+    capability: commerce
+    subject: required
+    review: required
+    idempotency: required
+    params:
+      productSlug: { in: body, type: string, required: true, maxLength: 128 }
+      version: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - id: current
+        sql: sql/cart_get_item.sql
+        reviewDiff: true
+        expectRows: 1
+        columns: { product_slug: string, quantity: int, version: int }
+      - { id: remove, sql: sql/cart_remove.sql, expectAffected: 1 }
+    respond: { status: 200, shape: none }

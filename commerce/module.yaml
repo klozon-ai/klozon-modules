@@ -1,0 +1,55 @@
+schemaVersion: 2
+name: commerce
+version: 1.0.0
+engine: ">=1.1.2"
+description: Declarative commerce module (cart, inventory, reservations, direct checkout, cart checkout, orders, and fulfillment)
+actions:
+  cart:
+    route: commerceCartGet
+    description: List cart items for the current site and signed-in member
+  add:
+    route: commerceCartAdd
+    description: Add a product quantity to the member's cart
+  setQuantity:
+    route: commerceCartSetQuantity
+    description: Update quantity of a cart item with optimistic version check
+  remove:
+    route: commerceCartRemove
+    description: Remove an item from the member's cart with review and approval
+  stock:
+    route: commerceStockGet
+    description: Read tracked inventory state for a product SKU
+  initStock:
+    route: commerceStockInit
+    description: Initialize tracked inventory for a product SKU
+  adjustStock:
+    route: commerceStockAdjust
+    description: Adjust available inventory with independent approval and version check
+  checkout:
+    route: commerceCheckout
+    description: Direct multi-item checkout with published product snapshot, stock reservation, and atomic order creation
+  checkoutCart:
+    route: commerceCheckoutCart
+    description: Checkout items from the member's cart using shared pricing and stock reservation SQL
+  orders:
+    route: commerceOrdersList
+    description: List orders owned by the signed-in member
+  order:
+    route: commerceOrderDetail
+    description: Inspect one order owned by the signed-in member
+    tool:
+      enabled: true
+      description: Look up the signed-in member's own order status and total
+      fields: [order_no, status, currency, total_minor, carrier, tracking_no]
+  orderItems:
+    route: commerceOrderItems
+    description: List line items for one order owned by the signed-in member
+  cancel:
+    route: commerceOrderCancel
+    description: Cancel an unpaid order and release held stock reservations exactly once
+  ship:
+    route: commerceOrderShip
+    description: Mark a paid order as shipped with carrier and tracking number
+  complete:
+    route: commerceOrderComplete
+    description: Mark a shipped order as completed

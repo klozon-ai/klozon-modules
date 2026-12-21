@@ -1,0 +1,102 @@
+schemaVersion: 1
+engine: ">=1.1.2"
+routes:
+  - id: commerceOrdersList
+    method: GET
+    permission: commerce:order:read
+    capability: commerce
+    subject: required
+    steps:
+      - { id: rows, sql: sql/orders_list.sql }
+    respond: { status: 200, shape: list, from: rows, maxRows: 100 }
+
+  - id: commerceOrderDetail
+    method: GET
+    permission: commerce:order:read
+    capability: commerce
+    subject: required
+    params:
+      orderNo: { in: query, type: string, required: true, maxLength: 64 }
+    steps:
+      - { id: row, sql: sql/order_get.sql }
+    respond: { status: 200, shape: single, from: row }
+
+  - id: commerceOrderItems
+    method: GET
+    permission: commerce:order:read
+    capability: commerce
+    subject: required
+    params:
+      orderNo: { in: query, type: string, required: true, maxLength: 64 }
+    steps:
+      - { id: rows, sql: sql/order_items_list.sql }
+    respond: { status: 200, shape: list, from: rows, maxRows: 100 }
+
+  - id: commerceOrderCancel
+    method: POST
+    permission: commerce:order:write
+    capability: commerce
+    subject: required
+    review: required
+    idempotency: required
+    params:
+      orderNo: { in: body, type: string, required: true, maxLength: 64 }
+      version: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - { id: cancel, sql: sql/order_cancel.sql, expectAffected: 1 }
+      - id: held
+        sql: sql/reservations_held.sql
+        maxRows: 100
+        columns: { product_slug: string, quantity: int, version: int }
+      - id: releases
+        forEach:
+          from: held
+          key: product_slug
+          maxRows: 100
+          onEmpty: allow
+          steps:
+            - id: stock
+              sql: sql/stock_read_cart_line.sql
+              expectRows: 1
+              columns: { available: int, version: int }
+              capture: { stock_version: version }
+            - { id: releaseRes, sql: sql/reservation_release.sql, expectAffected: 1 }
+            - { id: restoreStock, sql: sql/stock_restore.sql, expectAffected: 1 }
+      - { id: result, sql: sql/order_get.sql }
+    respond: { status: 200, shape: single, from: result }
+    emit:
+      - { event: commerce.order_cancelled, entityType: order, entityId: ":orderNo" }
+
+  - id: commerceOrderShip
+    method: POST
+    permission: commerce:fulfillment:write
+    capability: commerce
+    review: required
+    idempotency: required
+    params:
+      orderNo: { in: body, type: string, required: true, maxLength: 64 }
+      carrier: { in: body, type: string, required: true, maxLength: 64 }
+      trackingNo: { in: body, type: string, required: true, maxLength: 128 }
+      version: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - { id: ship, sql: sql/order_ship.sql, expectAffected: 1 }
+      - { id: result, sql: sql/order_get_admin.sql }
+    respond: { status: 200, shape: single, from: result }
+    emit:
+      - { event: commerce.order_shipped, entityType: order, entityId: ":orderNo" }
+
+  - id: commerceOrderComplete
+    method: POST
+    permission: commerce:fulfillment:write
+    capability: commerce
+    review: required
+    idempotency: required
+    params:
+      orderNo: { in: body, type: string, required: true, maxLength: 64 }
+      version: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - { id: complete, sql: sql/order_complete.sql, expectAffected: 1 }
+      - { id: result, sql: sql/order_get_admin.sql }
+    respond: { status: 200, shape: single, from: result }
+    emit:
+      - { event: commerce.order_completed, entityType: order, entityId: ":orderNo" }

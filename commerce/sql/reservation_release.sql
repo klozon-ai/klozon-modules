@@ -1,0 +1,1 @@
+UPDATE m_commerce__stock_reservations SET status = 'released', version = version + 1 WHERE site = :site AND order_no = :orderNo AND subject = :subject AND product_slug = :item_product_slug AND status = 'held' AND version = :item_version

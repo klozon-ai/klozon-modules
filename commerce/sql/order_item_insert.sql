@@ -1,0 +1,1 @@
+INSERT INTO m_commerce__order_items (site, order_no, subject, product_slug, title, unit_price_minor, currency, quantity, line_total_minor, version) VALUES (:site, :orderNo, :subject, :item_productSlug, :products_title, :products_price, :products_currency, :item_quantity, :products_price, 1)

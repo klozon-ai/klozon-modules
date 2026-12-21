@@ -1,0 +1,1 @@
+UPDATE m_commerce__inventory SET available = available - :item_quantity, reserved = reserved + :item_quantity, version = version + 1 WHERE site = :site AND product_slug = :item_productSlug AND version = :stock_version AND available >= :item_quantity
