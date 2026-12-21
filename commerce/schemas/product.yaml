@@ -1,0 +1,5 @@
+type: product
+fields:
+  title: {type: string, required: true}
+  price: {type: number, required: true}
+  currency: {type: string, required: true, enum: [CNY, USD, EUR]}

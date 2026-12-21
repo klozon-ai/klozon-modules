@@ -1,0 +1,17 @@
+{
+  "action": "feedbackSubmit",
+  "params": {
+    "feedbackId": "f1",
+    "sessionId": "s1",
+    "turnId": "t1",
+    "rating": "5",
+    "createdAt": "1"
+  },
+  "expected": {
+    "feedback_id": "f1",
+    "session_id": "s1",
+    "turn_id": "t1",
+    "rating": 5,
+    "created_at": 1
+  }
+}

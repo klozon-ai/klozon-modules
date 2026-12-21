@@ -1,0 +1,13 @@
+{
+  "action": "initStock",
+  "params": {
+    "productSlug": "sample",
+    "available": "5"
+  },
+  "expected": {
+    "product_slug": "sample",
+    "available": 5,
+    "reserved": 0,
+    "version": 1
+  }
+}

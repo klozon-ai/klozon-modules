@@ -57,7 +57,15 @@ def verify(binary):
                 candidate.parent.mkdir(parents=True)
                 shutil.copytree(ROOT/"crm",candidate)
                 report=run("change","plan","official-upgrade")
-                assert not report["gatePassed"]
+                # A metadata-only update can be eligible after the last migration.
+                old_crm = next(entry for entry in listed if entry["name"] == "crm")
+                added = set(path.name for path in (ROOT/"crm/migrations").glob("*.sql"))
+                previous = {Path(path).name for path in old_crm.get("migrations", [])}
+                if added - previous:
+                    assert not report["gatePassed"] and report["pendingMigrations"]["crm"] > 0
+                else:
+                    assert not report.get("pendingMigrations", {}).get("crm")
+                    assert (site/"modules/crm/module.yaml").read_bytes() != (candidate/"module.yaml").read_bytes()
                 assert any(row["action"]=="crm.update" and row["affected"] for row in report["actions"])
                 assert any(row["name"]=="crm-sync" for row in report["workflows"])
                 assert (site/"klozon.lock").read_bytes()==before

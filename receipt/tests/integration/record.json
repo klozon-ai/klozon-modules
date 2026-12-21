@@ -1,0 +1,18 @@
+{
+  "action": "record",
+  "params": {
+    "receiptId": "sample",
+    "source": "fixture",
+    "payloadSha256": "f16d05ec6b29248d2c61adb1e9263f78e4f7bace1b955014a2d17872cfe4064d",
+    "byteSize": "7",
+    "receivedAt": "1"
+  },
+  "expected": {
+    "receipt_id": "sample",
+    "source": "fixture",
+    "payload_sha256": "f16d05ec6b29248d2c61adb1e9263f78e4f7bace1b955014a2d17872cfe4064d",
+    "byte_size": 7,
+    "received_at": 1,
+    "version": 1
+  }
+}

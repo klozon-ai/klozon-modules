@@ -1,4 +1,0 @@
-{
-  "name": "commerce-contract-smoke",
-  "note": "Commerce routes are verified through isolated database integration tests."
-}

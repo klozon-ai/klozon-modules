@@ -45,6 +45,10 @@ klz run seo-audit.audit
 
 ## 维护目录
 
+当前索引包含 13 个模块。打包时只在临时作者站与消费者站补充缺失的 Schema 样板。实际安装 commerce 前，先核对站点 product 字段，或通过 `klz add commerce --source-only` 取得源码后审阅 `schemas/product.yaml`。采用 ai-support 工作流时一并审阅工作流引用的 prompts 文件。旧版 support 由历史目录提供。
+
+切换交易写端前运行 `python3 scripts/reconcile_commerce.py --self-test`，然后向脚本传入两个独立的规范化快照文件。十表字段、行摘要与合成样本见 `scripts/test_reconcile_commerce.py`，完整切换条件见引擎仓 `docs/commerce-migration-runbook.md`。
+
 运行 `python3 scripts/pack.py --klz /path/to/klz` 生成 dist。脚本在两个临时站点执行样例、打包、生成目录、重新安装及验证。使用 `--check` 对比仓库内产物，使用 `shasum -a 256 -c dist/SHA256SUMS` 验证文件。通过 HTTPS 分发时将 dist 作为静态目录，独立交付 modules.json 的 sha256 摘要。消费者将其以 sha256: 加十六进制值写入 KLZ_MODULE_CATALOG_INTEGRITY。禁止把同一未验证来源的摘要当作信任凭据。
 
 ## 持续运营示例
@@ -110,7 +114,7 @@ klz fleet run review-cycle --site alpha --key trial-001 --dry-run
 
 ## 官方模块持久事实与兼容目录
 
-新版目录并存 CRM 1.2.0、Analytics 1.1.0、Revenue 1.1.0、Page Review 1.1.0 和 CMO 1.1.0。新版持久化动作具有独立权点及选用条件。原 lead-triage、outreach、funnel-review、seo-audit 名称继续提供原始试算语义。catalog-transitions.json 提供逐动作迁移提示，固定旧目录及归档见 legacy/catalogs/。
+新版目录并存 CRM 1.2.1、Analytics 1.1.0、Revenue 1.1.0、Page Review 1.1.0 和 CMO 1.1.0。新版持久化动作具有独立权点及选用条件。原 lead-triage、outreach、funnel-review、seo-audit 名称继续提供原始试算语义。catalog-transitions.json 提供逐动作迁移提示，固定旧目录及归档见 legacy/catalogs/。
 
 采用新版前先查 module search 和 module inspect（可用 --registry 与 --catalog-integrity 查看迁移提示），核对旧工作流依赖，再审阅模块迁移、显式选择必要动作并逐项授权。CRM 本地写链路与外部 crm-sync 互斥。停止新选择和消费者后可以让隔离站点恢复固定旧目录；已有新写入的站点需先完成数据对账，不能覆盖数据库或安装来源锁。
 

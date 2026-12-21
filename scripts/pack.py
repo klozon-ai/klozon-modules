@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 ENV = {k: v for k, v in os.environ.items() if not k.startswith(("KLZ_", "KLOZON_"))}
@@ -161,6 +162,8 @@ def main():
     if not cli:
         parser.error("provide --klz /path/to/klz")
     binary = Path(cli).resolve()
+    subprocess.run([sys.executable, ROOT / "scripts/reconcile_commerce.py", "--self-test"], check=True)
+    subprocess.run([sys.executable, ROOT / "scripts/check_zero_go.py"], check=True)
     from check_templates import verify
     verify(binary)
     from check_official import verify as verify_official
@@ -191,7 +194,19 @@ def main():
                 if name in sources:
                     raise RuntimeError(f"duplicate module {name}")
                 sources[name] = manifest.parent
+        required = {"identity", "commerce", "receipt", "ai-support"}
+        missing = required.difference(sources)
+        if missing or "support" in sources:
+            raise RuntimeError(f"invalid official catalog: missing={sorted(missing)}, retired support={'support' in sources}")
         names = sorted(sources)
+        # Only supply missing schema samples to the two disposable test sites.
+        # Publishing or installing a source package never adopts them.
+        for source in sources.values():
+            for sample in sorted((source / "schemas").glob("*.yaml")):
+                for site in (author, consumer):
+                    target_schema = site / "schemas" / sample.name
+                    if not target_schema.exists():
+                        shutil.copyfile(sample, target_schema)
         for name in names:
             run(author, "add", sources[name])
             # Changed packages receive new immutable artifact names. Keep legacy URLs.
@@ -217,7 +232,13 @@ def main():
             if plan.get("pending"):
                 run(consumer, "module", "migrate", name, "--confirm", plan["digest"])
         passed = run(consumer, "module", "test")
-        for category in ("connectors","workflows"):
+        # The assistant workflow needs both tools explicitly selected by the site.
+        actions = run(consumer, "module", "inspect", "crm")["installation"]["routes"]
+        selection = {"schemaVersion": 1, "engine": ">=1.1.2",
+                     "moduleActions": [actions[key]["selection"] for key in ("get", "leadPriority")]}
+        (consumer / "routes").mkdir(exist_ok=True)
+        (consumer / "routes/modules.yaml").write_text(json.dumps(selection))
+        for category in ("connectors","workflows","prompts"):
             shutil.copytree(ROOT/"examples"/category, consumer/category, dirs_exist_ok=True)
         # Original anonymous-candidate workflow stays available as a locked compatibility fixture.
         shutil.copyfile(ROOT/"examples/legacy/workflows/outreach-review.yaml",consumer/"workflows/outreach-review.yaml")

@@ -1,0 +1,7 @@
+{
+  "setup": [
+    {"action": "add", "params": {"productSlug": "fixture", "quantity": "2"}}
+  ],
+  "action": "cart",
+  "expected": [{"product_slug": "fixture", "quantity": 2, "version": 1}]
+}

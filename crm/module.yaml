@@ -1,6 +1,6 @@
 schemaVersion: 1
 name: crm
-version: 1.2.0
+version: 1.2.1
 engine: ">=1.1.2"
 description: CRM · 商机阶段、责任人和跟进队列
 actions:

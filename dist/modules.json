@@ -114,6 +114,73 @@
   "modules": [
     {
       "views": [
+        "views/ai_support_stats.sql"
+      ],
+      "name": "ai-support",
+      "version": "1.0.0",
+      "engine": "\u003e=1.1.2",
+      "description": "Optional backend AI support module (prompt, session retention, feedback, lead intake, handoff, and restricted stats)",
+      "file": "ai-support-1.0.0.tgz",
+      "integrity": "sha256:acf8c30d668f4649f43a845bd90b14ad9567a393c8d0d7577d43476e620e360a",
+      "actions": {
+        "feedbackSubmit": {
+          "route": "aiSupportFeedbackSubmit",
+          "description": "Submit idempotent satisfaction feedback for a support turn"
+        },
+        "handoffRequest": {
+          "route": "aiSupportHandoffRequest",
+          "description": "Request idempotent human handoff and emit an outbox event"
+        },
+        "leadSubmit": {
+          "route": "aiSupportLeadSubmit",
+          "description": "Capture a consented support lead with idempotency"
+        },
+        "messagePurge": {
+          "route": "aiSupportMessagePurge",
+          "description": "Purge one retained support message by turn id and version"
+        },
+        "messageRecord": {
+          "route": "aiSupportMessageRecord",
+          "description": "Record a support turn with explicit completion status when retention is enabled"
+        },
+        "sessionHistory": {
+          "route": "aiSupportSessionHistory",
+          "description": "Read retained messages owned by the current site, session, and subject",
+          "tool": {
+            "enabled": true,
+            "description": "Read recent messages for the current support session",
+            "fields": [
+              "turn_id",
+              "role",
+              "status",
+              "created_at"
+            ]
+          }
+        },
+        "sessionOpen": {
+          "route": "aiSupportSessionOpen",
+          "description": "Create or open an isolated support session for the current site and subject"
+        },
+        "sessionPurge": {
+          "route": "aiSupportSessionPurge",
+          "description": "Purge one expired support session by id and version"
+        },
+        "stats": {
+          "description": "Restricted aggregated support statistics (counts only, no message bodies)",
+          "permission": "ai_support:stats",
+          "output": {
+            "type": "json"
+          },
+          "view": "ai_support_stats"
+        }
+      },
+      "migrations": [
+        "migrations/0001_init.sql",
+        "migrations/mysql/0001_init.sql"
+      ]
+    },
+    {
+      "views": [
         "views/analytics_batchStatus.sql",
         "views/analytics_channels.sql",
         "views/analytics_funnel.sql",
@@ -409,17 +476,137 @@
       }
     },
     {
+      "name": "commerce",
+      "version": "1.0.0",
+      "engine": "\u003e=1.1.2",
+      "description": "Declarative commerce module (cart, inventory, reservations, direct checkout, cart checkout, orders, and fulfillment)",
+      "file": "commerce-1.0.0.tgz",
+      "integrity": "sha256:b09f6ba6abb0c402b020e12d21dcc90707d9a11e1ebc060f548fea06ce4c83ed",
+      "actions": {
+        "add": {
+          "route": "commerceCartAdd",
+          "description": "Add a product quantity to the member's cart"
+        },
+        "adjustStock": {
+          "route": "commerceStockAdjust",
+          "description": "Adjust available inventory with independent approval and version check"
+        },
+        "beginClose": {
+          "route": "commerceOrderBeginClose",
+          "description": "Move an unpaid order to closing before channel close confirmation"
+        },
+        "cancel": {
+          "route": "commerceOrderCancel",
+          "description": "Cancel an unpaid order and release held stock reservations exactly once"
+        },
+        "cart": {
+          "route": "commerceCartGet",
+          "description": "List cart items for the current site and signed-in member"
+        },
+        "checkout": {
+          "route": "commerceCheckout",
+          "description": "Direct multi-item checkout with published product snapshot, stock reservation, and atomic order creation"
+        },
+        "checkoutCart": {
+          "route": "commerceCheckoutCart",
+          "description": "Checkout items from the member's cart using shared pricing and stock reservation SQL"
+        },
+        "complete": {
+          "route": "commerceOrderComplete",
+          "description": "Mark a shipped order as completed"
+        },
+        "confirmClose": {
+          "route": "commerceOrderConfirmClose",
+          "description": "Confirm channel close on a closing order and release held stock reservations once"
+        },
+        "initStock": {
+          "route": "commerceStockInit",
+          "description": "Initialize tracked inventory for a product SKU"
+        },
+        "order": {
+          "route": "commerceOrderDetail",
+          "description": "Inspect one order owned by the signed-in member",
+          "tool": {
+            "enabled": true,
+            "description": "Look up the signed-in member's own order status and total",
+            "fields": [
+              "order_no",
+              "status",
+              "currency",
+              "total_minor",
+              "carrier",
+              "tracking_no"
+            ]
+          }
+        },
+        "orderItems": {
+          "route": "commerceOrderItems",
+          "description": "List line items for one order owned by the signed-in member"
+        },
+        "orders": {
+          "route": "commerceOrdersList",
+          "description": "List orders owned by the signed-in member"
+        },
+        "recordAnomaly": {
+          "route": "commercePaymentAnomalyRecord",
+          "description": "Record a sanitized payment/reconciliation anomaly without mutating order state"
+        },
+        "recordPayment": {
+          "route": "commercePaymentRecord",
+          "description": "Idempotently settle a verified payment notification (pending or closing -\u003e paid)"
+        },
+        "recordRefund": {
+          "route": "commerceRefundRecord",
+          "description": "Confirm verified refund settlement (refunding -\u003e refunded) and release held stock once"
+        },
+        "recordSession": {
+          "route": "commercePaymentSessionRecord",
+          "description": "Record an opaque provider checkout session reference for a payment intent"
+        },
+        "remove": {
+          "route": "commerceCartRemove",
+          "description": "Remove an item from the member's cart with review and approval"
+        },
+        "requestPayment": {
+          "route": "commercePaymentRequest",
+          "description": "Create a payment intent for a pending order and emit payment requested event"
+        },
+        "requestRefund": {
+          "route": "commerceRefundRequest",
+          "description": "Initiate an independently approved refund on a paid order (paid -\u003e refunding)"
+        },
+        "setQuantity": {
+          "route": "commerceCartSetQuantity",
+          "description": "Update quantity of a cart item with optimistic version check"
+        },
+        "ship": {
+          "route": "commerceOrderShip",
+          "description": "Mark a paid order as shipped with carrier and tracking number"
+        },
+        "stock": {
+          "route": "commerceStockGet",
+          "description": "Read tracked inventory state for a product SKU"
+        }
+      },
+      "migrations": [
+        "migrations/0001_init.sql",
+        "migrations/0002_payment_events.sql",
+        "migrations/mysql/0001_init.sql",
+        "migrations/mysql/0002_payment_events.sql"
+      ]
+    },
+    {
       "views": [
         "views/crm_dueQueue.sql",
         "views/crm_eligibleRecipients.sql",
         "views/crm_leadPriority.sql"
       ],
       "name": "crm",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "engine": "\u003e=1.1.2",
       "description": "CRM · 商机阶段、责任人和跟进队列",
-      "file": "crm-1.2.0.tgz",
-      "integrity": "sha256:cf760b0590c84786c60fef9b6bcd5daa123136c1fe0b3ee2512b7f45a1e42445",
+      "file": "crm-1.2.1.tgz",
+      "integrity": "sha256:794d9c77ac7277ac0420dbe41e99bdb9b53a33d0988f6a7d2aa7facab3279223",
       "actions": {
         "advance": {
           "route": "crmAdvance",
@@ -468,7 +655,18 @@
         },
         "get": {
           "route": "crmGet",
-          "description": "查询本站商机"
+          "description": "查询本站商机",
+          "tool": {
+            "enabled": true,
+            "description": "Query a CRM lead record for the current site",
+            "fields": [
+              "id",
+              "owner",
+              "stage",
+              "version",
+              "consent"
+            ]
+          }
         },
         "ingestLead": {
           "route": "crmIngestLead"
@@ -478,7 +676,17 @@
           "output": {
             "type": "json"
           },
-          "view": "crm_leadPriority"
+          "view": "crm_leadPriority",
+          "tool": {
+            "enabled": true,
+            "description": "Inspect ranked CRM leads with active consent",
+            "fields": [
+              "id",
+              "owner",
+              "stage",
+              "priority"
+            ]
+          }
         },
         "loseLead": {
           "route": "crmLoseLead"
@@ -772,6 +980,77 @@
           "entry": "scripts/analyze.js"
         }
       }
+    },
+    {
+      "frontend": {
+        "element": "klozon-auth",
+        "entry": "public/klozon-auth.js",
+        "capability": "auth"
+      },
+      "name": "identity",
+      "version": "1.0.0",
+      "engine": "\u003e=1.1.2",
+      "description": "Optional website member identity module (six login methods, multi-identity binding, versioned sessions, and optional auth web component)",
+      "file": "identity-1.0.0.tgz",
+      "integrity": "sha256:0724fef32f829b2cc41dad0e61c9fdc19a2296171476b5b0f6e59128d916090a",
+      "actions": {
+        "identityBind": {
+          "route": "identityBind",
+          "description": "Bind an additional verified external identity to an existing active member"
+        },
+        "identityUnbind": {
+          "route": "identityUnbind",
+          "description": "Unbind an external identity with independent approval"
+        },
+        "loginEmailOtp": {
+          "route": "identityLoginEmailOtp",
+          "description": "Resolve verified email OTP identity and mint a versioned session"
+        },
+        "loginGithub": {
+          "route": "identityLoginGithub",
+          "description": "Resolve GitHub OAuth identity and mint a versioned session"
+        },
+        "loginGoogle": {
+          "route": "identityLoginGoogle",
+          "description": "Resolve Google OIDC identity and mint a versioned session"
+        },
+        "loginPassword": {
+          "route": "identityLoginPassword",
+          "description": "Resolve verified password identity and mint a versioned session"
+        },
+        "loginSmsOtp": {
+          "route": "identityLoginSmsOtp",
+          "description": "Resolve verified E.164 SMS OTP identity and mint a versioned session"
+        },
+        "loginWechat": {
+          "route": "identityLoginWechat",
+          "description": "Resolve WeChat Web QR identity and mint a versioned session"
+        },
+        "memberGet": {
+          "route": "identityMemberGet",
+          "description": "Inspect a member profile by memberId"
+        },
+        "memberRegister": {
+          "route": "identityMemberRegister",
+          "description": "Register a new member, bind the first verified identity, and open a versioned session atomically"
+        },
+        "memberSuspend": {
+          "route": "identityMemberSuspend",
+          "description": "Suspend a member account with independent approval"
+        },
+        "sessionRevoke": {
+          "route": "identitySessionRevoke",
+          "description": "Revoke one active member session"
+        },
+        "sessionVerify": {
+          "route": "identitySessionVerify",
+          "description": "Verify an active, non-expired session against current auth and provider capability versions"
+        }
+      },
+      "migrations": [
+        "migrations/0001_init.sql",
+        "migrations/mysql/0001_init.sql"
+      ]
     },
     {
       "name": "lead-triage",
@@ -1069,6 +1348,28 @@
       }
     },
     {
+      "name": "receipt",
+      "version": "1.0.0",
+      "engine": "\u003e=1.1.2",
+      "description": "Declarative idempotent receipt ingestion module (raw payload SHA-256 digest, 1 MiB bound, single outbox event)",
+      "file": "receipt-1.0.0.tgz",
+      "integrity": "sha256:7cfe9bd978a329754097d422289c5704e1be538b437d22e0be14a9cddcc980dd",
+      "actions": {
+        "get": {
+          "route": "receiptGet",
+          "description": "Inspect a recorded receipt by receiptId"
+        },
+        "record": {
+          "route": "receiptRecord",
+          "description": "Idempotently record one verified receipt digest and emit a single outbox event"
+        }
+      },
+      "migrations": [
+        "migrations/0001_init.sql",
+        "migrations/mysql/0001_init.sql"
+      ]
+    },
+    {
       "views": [
         "views/revenue_income.mysql.sql",
         "views/revenue_income.sql",
@@ -1260,20 +1561,6 @@
           "entry": "scripts/audit.js"
         }
       }
-    },
-    {
-      "frontend": {
-        "element": "klozon-chat",
-        "entry": "public/klozon-chat.js",
-        "capability": "aiSupport"
-      },
-      "name": "support",
-      "version": "2.1.0",
-      "engine": "\u003e=1.0.0",
-      "description": "AI 客服 · Klozon Chat with streaming answers and source links",
-      "file": "support.tgz",
-      "integrity": "sha256:4863eba6c3aa7d3df6eb5a2d31ac6a4d7d856aa36f3d6cff9723cd4db8f01f92",
-      "actions": {}
     }
   ]
 }

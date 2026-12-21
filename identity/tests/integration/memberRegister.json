@@ -1,0 +1,23 @@
+{
+  "action": "memberRegister",
+  "params": {
+    "memberId": "member",
+    "displayName": "Sample",
+    "provider": "github",
+    "namespace": "fixture",
+    "subjectKey": "subject",
+    "maskedLabel": "sample",
+    "sessionRef": "session",
+    "authCapVersion": "1",
+    "providerCapVersion": "1",
+    "createdAt": "1",
+    "expiresAt": "100"
+  },
+  "expected": {
+    "member_id": "member",
+    "display_name": "Sample",
+    "status": "active",
+    "created_at": 1,
+    "version": 1
+  }
+}
