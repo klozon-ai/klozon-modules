@@ -1,0 +1,1 @@
+INSERT INTO m_identity__identities (site, provider, namespace, subject_key, member_id, masked_label, created_at, version) VALUES (:site, :provider, :namespace, :subjectKey, :memberId, :maskedLabel, :createdAt, 1)

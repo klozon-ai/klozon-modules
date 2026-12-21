@@ -1,0 +1,49 @@
+schemaVersion: 2
+name: identity
+version: 1.0.0
+engine: ">=1.1.2"
+description: Optional website member identity module (six login methods, multi-identity binding, versioned sessions, and optional auth web component)
+frontend:
+  capability: auth
+  element: klozon-auth
+  entry: public/klozon-auth.js
+actions:
+  memberGet:
+    route: identityMemberGet
+    description: Inspect a member profile by memberId
+  memberRegister:
+    route: identityMemberRegister
+    description: Register a new member, bind the first verified identity, and open a versioned session atomically
+  memberSuspend:
+    route: identityMemberSuspend
+    description: Suspend a member account with independent approval
+  identityBind:
+    route: identityBind
+    description: Bind an additional verified external identity to an existing active member
+  identityUnbind:
+    route: identityUnbind
+    description: Unbind an external identity with independent approval
+  loginGoogle:
+    route: identityLoginGoogle
+    description: Resolve Google OIDC identity and mint a versioned session
+  loginGithub:
+    route: identityLoginGithub
+    description: Resolve GitHub OAuth identity and mint a versioned session
+  loginWechat:
+    route: identityLoginWechat
+    description: Resolve WeChat Web QR identity and mint a versioned session
+  loginEmailOtp:
+    route: identityLoginEmailOtp
+    description: Resolve verified email OTP identity and mint a versioned session
+  loginSmsOtp:
+    route: identityLoginSmsOtp
+    description: Resolve verified E.164 SMS OTP identity and mint a versioned session
+  loginPassword:
+    route: identityLoginPassword
+    description: Resolve verified password identity and mint a versioned session
+  sessionVerify:
+    route: identitySessionVerify
+    description: Verify an active, non-expired session against current auth and provider capability versions
+  sessionRevoke:
+    route: identitySessionRevoke
+    description: Revoke one active member session

@@ -1,0 +1,106 @@
+schemaVersion: 1
+engine: ">=1.1.2"
+routes:
+  - id: identityMemberGet
+    method: GET
+    permission: identity:member:read
+    capability: auth
+    params:
+      memberId: { in: query, type: string, required: true, maxLength: 64 }
+    steps:
+      - { id: member, sql: sql/member_get.sql }
+    respond: { status: 200, shape: single, from: member }
+
+  - id: identityMemberRegister
+    method: POST
+    permission: identity:member:write
+    capabilitiesAll: [auth, authRegister]
+    review: required
+    idempotency: required
+    params:
+      memberId: { in: body, type: string, required: true, maxLength: 64 }
+      displayName: { in: body, type: string, required: true, maxLength: 128 }
+      provider: { in: body, type: string, required: true, enum: [google, github, wechat, email_otp, sms_otp, password] }
+      namespace: { in: body, type: string, required: true, maxLength: 128 }
+      subjectKey: { in: body, type: string, required: true, maxLength: 128 }
+      maskedLabel: { in: body, type: string, required: true, maxLength: 128 }
+      sessionRef: { in: body, type: string, required: true, maxLength: 128 }
+      authCapVersion: { in: body, type: int, required: true, min: 0 }
+      providerCapVersion: { in: body, type: int, required: true, min: 0 }
+      expiresAt: { in: body, type: int, required: true, min: 1 }
+      createdAt: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - { id: createMember, sql: sql/member_insert.sql, expectAffected: 1 }
+      - { id: bindIdentity, sql: sql/identity_insert.sql, expectAffected: 1 }
+      - { id: openSession, sql: sql/session_insert.sql, expectAffected: 1 }
+      - { id: result, sql: sql/member_get.sql }
+    respond: { status: 201, shape: single, from: result }
+    emit:
+      - { event: identity.member_registered, entityType: member, entityId: ":memberId" }
+
+  - id: identityMemberSuspend
+    method: POST
+    permission: identity:member:write
+    approvalPermission: identity:member:approve
+    capability: auth
+    review: required
+    idempotency: required
+    params:
+      memberId: { in: body, type: string, required: true, maxLength: 64 }
+      version: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - id: current
+        sql: sql/member_get.sql
+        reviewDiff: true
+        expectRows: 1
+        columns: { member_id: string, status: string, display_name: string, version: int }
+      - { id: suspend, sql: sql/member_suspend.sql, expectAffected: 1 }
+      - { id: updated, sql: sql/member_get.sql }
+    respond: { status: 200, shape: single, from: updated }
+    emit:
+      - { event: identity.member_suspended, entityType: member, entityId: ":memberId" }
+
+  - id: identityBind
+    method: POST
+    permission: identity:member:write
+    capability: auth
+    review: required
+    idempotency: required
+    params:
+      memberId: { in: body, type: string, required: true, maxLength: 64 }
+      provider: { in: body, type: string, required: true, enum: [google, github, wechat, email_otp, sms_otp, password] }
+      namespace: { in: body, type: string, required: true, maxLength: 128 }
+      subjectKey: { in: body, type: string, required: true, maxLength: 128 }
+      maskedLabel: { in: body, type: string, required: true, maxLength: 128 }
+      createdAt: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - id: member
+        sql: sql/member_active.sql
+        expectRows: 1
+        columns: { member_id: string, status: string }
+      - { id: bind, sql: sql/identity_insert.sql, expectAffected: 1 }
+      - { id: result, sql: sql/identity_get.sql }
+    respond: { status: 201, shape: single, from: result }
+    emit:
+      - { event: identity.bound, entityType: member, entityId: ":memberId" }
+
+  - id: identityUnbind
+    method: DELETE
+    permission: identity:member:write
+    approvalPermission: identity:member:approve
+    capability: auth
+    review: required
+    idempotency: required
+    params:
+      provider: { in: body, type: string, required: true, enum: [google, github, wechat, email_otp, sms_otp, password] }
+      namespace: { in: body, type: string, required: true, maxLength: 128 }
+      subjectKey: { in: body, type: string, required: true, maxLength: 128 }
+      version: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - id: current
+        sql: sql/identity_get.sql
+        reviewDiff: true
+        expectRows: 1
+        columns: { provider: string, namespace: string, subject_key: string, member_id: string, version: int }
+      - { id: remove, sql: sql/identity_delete.sql, expectAffected: 1 }
+    respond: { status: 200, shape: none }

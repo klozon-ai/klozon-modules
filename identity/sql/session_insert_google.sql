@@ -1,0 +1,1 @@
+INSERT INTO m_identity__sessions (site, session_ref, member_id, provider, auth_cap_version, provider_cap_version, status, expires_at, created_at, version) VALUES (:site, :sessionRef, :resolved_member, 'google', :authCapVersion, :providerCapVersion, 'active', :expiresAt, :createdAt, 1)

@@ -1,0 +1,170 @@
+schemaVersion: 1
+engine: ">=1.1.2"
+routes:
+  - id: identityLoginGoogle
+    method: POST
+    permission: identity:login:google
+    capabilitiesAll: [auth, authGoogle]
+    review: required
+    idempotency: required
+    params:
+      namespace: { in: body, type: string, required: true, maxLength: 128 }
+      subjectKey: { in: body, type: string, required: true, maxLength: 128 }
+      sessionRef: { in: body, type: string, required: true, maxLength: 128 }
+      authCapVersion: { in: body, type: int, required: true, min: 0 }
+      providerCapVersion: { in: body, type: int, required: true, min: 0 }
+      expiresAt: { in: body, type: int, required: true, min: 1 }
+      createdAt: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - id: identity
+        sql: sql/identity_resolve_google.sql
+        expectRows: 1
+        columns: { member_id: string }
+        capture: { resolved_member: member_id }
+      - id: member
+        sql: sql/member_active_resolved.sql
+        expectRows: 1
+        columns: { member_id: string, status: string }
+      - { id: openSession, sql: sql/session_insert_google.sql, expectAffected: 1 }
+      - { id: result, sql: sql/session_get.sql }
+    respond: { status: 201, shape: single, from: result }
+
+  - id: identityLoginGithub
+    method: POST
+    permission: identity:login:github
+    capabilitiesAll: [auth, authGithub]
+    review: required
+    idempotency: required
+    params:
+      namespace: { in: body, type: string, required: true, maxLength: 128 }
+      subjectKey: { in: body, type: string, required: true, maxLength: 128 }
+      sessionRef: { in: body, type: string, required: true, maxLength: 128 }
+      authCapVersion: { in: body, type: int, required: true, min: 0 }
+      providerCapVersion: { in: body, type: int, required: true, min: 0 }
+      expiresAt: { in: body, type: int, required: true, min: 1 }
+      createdAt: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - id: identity
+        sql: sql/identity_resolve_github.sql
+        expectRows: 1
+        columns: { member_id: string }
+        capture: { resolved_member: member_id }
+      - id: member
+        sql: sql/member_active_resolved.sql
+        expectRows: 1
+        columns: { member_id: string, status: string }
+      - { id: openSession, sql: sql/session_insert_github.sql, expectAffected: 1 }
+      - { id: result, sql: sql/session_get.sql }
+    respond: { status: 201, shape: single, from: result }
+
+  - id: identityLoginWechat
+    method: POST
+    permission: identity:login:wechat
+    capabilitiesAll: [auth, authWechat]
+    review: required
+    idempotency: required
+    params:
+      namespace: { in: body, type: string, required: true, maxLength: 128 }
+      subjectKey: { in: body, type: string, required: true, maxLength: 128 }
+      sessionRef: { in: body, type: string, required: true, maxLength: 128 }
+      authCapVersion: { in: body, type: int, required: true, min: 0 }
+      providerCapVersion: { in: body, type: int, required: true, min: 0 }
+      expiresAt: { in: body, type: int, required: true, min: 1 }
+      createdAt: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - id: identity
+        sql: sql/identity_resolve_wechat.sql
+        expectRows: 1
+        columns: { member_id: string }
+        capture: { resolved_member: member_id }
+      - id: member
+        sql: sql/member_active_resolved.sql
+        expectRows: 1
+        columns: { member_id: string, status: string }
+      - { id: openSession, sql: sql/session_insert_wechat.sql, expectAffected: 1 }
+      - { id: result, sql: sql/session_get.sql }
+    respond: { status: 201, shape: single, from: result }
+
+  - id: identityLoginEmailOtp
+    method: POST
+    permission: identity:login:email_otp
+    capabilitiesAll: [auth, authEmailOtp]
+    review: required
+    idempotency: required
+    params:
+      namespace: { in: body, type: string, required: true, maxLength: 128 }
+      subjectKey: { in: body, type: string, required: true, maxLength: 128 }
+      sessionRef: { in: body, type: string, required: true, maxLength: 128 }
+      authCapVersion: { in: body, type: int, required: true, min: 0 }
+      providerCapVersion: { in: body, type: int, required: true, min: 0 }
+      expiresAt: { in: body, type: int, required: true, min: 1 }
+      createdAt: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - id: identity
+        sql: sql/identity_resolve_email_otp.sql
+        expectRows: 1
+        columns: { member_id: string }
+        capture: { resolved_member: member_id }
+      - id: member
+        sql: sql/member_active_resolved.sql
+        expectRows: 1
+        columns: { member_id: string, status: string }
+      - { id: openSession, sql: sql/session_insert_email_otp.sql, expectAffected: 1 }
+      - { id: result, sql: sql/session_get.sql }
+    respond: { status: 201, shape: single, from: result }
+
+  - id: identityLoginSmsOtp
+    method: POST
+    permission: identity:login:sms_otp
+    capabilitiesAll: [auth, authSmsOtp]
+    review: required
+    idempotency: required
+    params:
+      namespace: { in: body, type: string, required: true, maxLength: 128 }
+      subjectKey: { in: body, type: string, required: true, maxLength: 128 }
+      sessionRef: { in: body, type: string, required: true, maxLength: 128 }
+      authCapVersion: { in: body, type: int, required: true, min: 0 }
+      providerCapVersion: { in: body, type: int, required: true, min: 0 }
+      expiresAt: { in: body, type: int, required: true, min: 1 }
+      createdAt: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - id: identity
+        sql: sql/identity_resolve_sms_otp.sql
+        expectRows: 1
+        columns: { member_id: string }
+        capture: { resolved_member: member_id }
+      - id: member
+        sql: sql/member_active_resolved.sql
+        expectRows: 1
+        columns: { member_id: string, status: string }
+      - { id: openSession, sql: sql/session_insert_sms_otp.sql, expectAffected: 1 }
+      - { id: result, sql: sql/session_get.sql }
+    respond: { status: 201, shape: single, from: result }
+
+  - id: identityLoginPassword
+    method: POST
+    permission: identity:login:password
+    capabilitiesAll: [auth, authPassword]
+    review: required
+    idempotency: required
+    params:
+      namespace: { in: body, type: string, required: true, maxLength: 128 }
+      subjectKey: { in: body, type: string, required: true, maxLength: 128 }
+      sessionRef: { in: body, type: string, required: true, maxLength: 128 }
+      authCapVersion: { in: body, type: int, required: true, min: 0 }
+      providerCapVersion: { in: body, type: int, required: true, min: 0 }
+      expiresAt: { in: body, type: int, required: true, min: 1 }
+      createdAt: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - id: identity
+        sql: sql/identity_resolve_password.sql
+        expectRows: 1
+        columns: { member_id: string }
+        capture: { resolved_member: member_id }
+      - id: member
+        sql: sql/member_active_resolved.sql
+        expectRows: 1
+        columns: { member_id: string, status: string }
+      - { id: openSession, sql: sql/session_insert_password.sql, expectAffected: 1 }
+      - { id: result, sql: sql/session_get.sql }
+    respond: { status: 201, shape: single, from: result }

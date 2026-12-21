@@ -1,0 +1,31 @@
+schemaVersion: 1
+engine: ">=1.1.2"
+routes:
+  - id: identitySessionVerify
+    method: GET
+    permission: identity:session:read
+    capability: auth
+    params:
+      sessionRef: { in: query, type: string, required: true, maxLength: 128 }
+      authCapVersion: { in: query, type: int, required: true, min: 0 }
+      providerCapVersion: { in: query, type: int, required: true, min: 0 }
+      nowUnix: { in: query, type: int, required: true, min: 1 }
+    steps:
+      - { id: session, sql: sql/session_verify.sql }
+    respond: { status: 200, shape: single, from: session }
+
+  - id: identitySessionRevoke
+    method: POST
+    permission: identity:session:write
+    capability: auth
+    review: required
+    idempotency: required
+    params:
+      sessionRef: { in: body, type: string, required: true, maxLength: 128 }
+      version: { in: body, type: int, required: true, min: 1 }
+    steps:
+      - { id: revoke, sql: sql/session_revoke.sql, expectAffected: 1 }
+      - { id: session, sql: sql/session_get.sql }
+    respond: { status: 200, shape: single, from: session }
+    emit:
+      - { event: identity.session_revoked, entityType: session, entityId: ":sessionRef" }
