@@ -477,11 +477,11 @@
     },
     {
       "name": "commerce",
-      "version": "1.0.0",
+      "version": "1.2.0",
       "engine": "\u003e=1.1.2",
       "description": "Declarative commerce module (cart, inventory, reservations, direct checkout, cart checkout, orders, and fulfillment)",
-      "file": "commerce-1.0.0.tgz",
-      "integrity": "sha256:b09f6ba6abb0c402b020e12d21dcc90707d9a11e1ebc060f548fea06ce4c83ed",
+      "file": "commerce-1.2.0.tgz",
+      "integrity": "sha256:c0844a25babd5438f2a5586f9975486a0f17d34bff89b37d8bd789defdedda3f",
       "actions": {
         "add": {
           "route": "commerceCartAdd",
@@ -523,6 +523,9 @@
           "route": "commerceStockInit",
           "description": "Initialize tracked inventory for a product SKU"
         },
+        "ledgerEvents": {
+          "route": "commerceLedgerEvents"
+        },
         "order": {
           "route": "commerceOrderDetail",
           "description": "Inspect one order owned by the signed-in member",
@@ -547,9 +550,26 @@
           "route": "commerceOrdersList",
           "description": "List orders owned by the signed-in member"
         },
+        "paymentContext": {
+          "route": "commercePaymentContext",
+          "description": "Read the minimal settlement facts and versions for a server-side payment worker"
+        },
+        "paymentSession": {
+          "route": "commercePaymentSession",
+          "description": "Recover a checkout session reference for the settlement worker"
+        },
+        "pendingRefund": {
+          "route": "commercePendingRefund"
+        },
         "recordAnomaly": {
           "route": "commercePaymentAnomalyRecord",
           "description": "Record a sanitized payment/reconciliation anomaly without mutating order state"
+        },
+        "recordFinalRefund": {
+          "route": "commerceRecordFinalRefund"
+        },
+        "recordPartialRefund": {
+          "route": "commerceRecordPartialRefund"
         },
         "recordPayment": {
           "route": "commercePaymentRecord",
@@ -563,9 +583,18 @@
           "route": "commercePaymentSessionRecord",
           "description": "Record an opaque provider checkout session reference for a payment intent"
         },
+        "refundBalance": {
+          "route": "commerceRefundBalance"
+        },
+        "refundDetail": {
+          "route": "commerceRefundDetail"
+        },
         "remove": {
           "route": "commerceCartRemove",
           "description": "Remove an item from the member's cart with review and approval"
+        },
+        "requestPartialRefund": {
+          "route": "commerceRequestPartialRefund"
         },
         "requestPayment": {
           "route": "commercePaymentRequest",
@@ -579,6 +608,10 @@
           "route": "commerceCartSetQuantity",
           "description": "Update quantity of a cart item with optimistic version check"
         },
+        "settlementOrder": {
+          "route": "commerceSettlementOrder",
+          "description": "Read order status, amount and version without customer details"
+        },
         "ship": {
           "route": "commerceOrderShip",
           "description": "Mark a paid order as shipped with carrier and tracking number"
@@ -591,8 +624,10 @@
       "migrations": [
         "migrations/0001_init.sql",
         "migrations/0002_payment_events.sql",
+        "migrations/0003_partial_refunds.sql",
         "migrations/mysql/0001_init.sql",
-        "migrations/mysql/0002_payment_events.sql"
+        "migrations/mysql/0002_payment_events.sql",
+        "migrations/mysql/0003_partial_refunds.sql"
       ]
     },
     {

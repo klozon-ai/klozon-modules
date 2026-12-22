@@ -1,0 +1,1578 @@
+{
+  "transitions": [
+    {
+      "from": "lead-triage.assess",
+      "to": "crm.leadPriority",
+      "inputs": "Four Boolean facts become a persisted site lead query.",
+      "outputs": "Rows of lead ID, priority and signals; no persisted score.",
+      "permissions": [
+        "view:read",
+        "crm:leadPriority"
+      ],
+      "requires": "Reviewed CRM lead import and explicit crmLocal selection.",
+      "rollback": "Keep the original pinned anonymous assess action."
+    },
+    {
+      "from": "crm.queue",
+      "to": "crm.dueQueue",
+      "inputs": "Caller record array becomes day and stored leads.",
+      "outputs": "Due lead rows ordered by day and stable ID.",
+      "permissions": [
+        "view:read",
+        "crm:dueQueue"
+      ],
+      "requires": "CRM Local and reviewed lead records.",
+      "rollback": "Continue the old queue with external records."
+    },
+    {
+      "from": "crm.update",
+      "to": "crm.followUp",
+      "inputs": "Record and desired stage become ID, version, owner and next day.",
+      "outputs": "Reviewed local mutation with durable receipt; stage advance separately.",
+      "permissions": [
+        "crm:followUp"
+      ],
+      "requires": "Choose local write ownership before enabling crmLocal; retire external crm-sync.",
+      "rollback": "Freeze local writes and reconcile before resuming the original external writer."
+    },
+    {
+      "from": "outreach.prepare",
+      "to": "crm.eligibleRecipients",
+      "inputs": "Anonymous candidates become segment, channel and cooldown cutoff.",
+      "outputs": "Current authorized recipient rows including version.",
+      "permissions": [
+        "view:read",
+        "crm:eligibleRecipients",
+        "connector:crm_delivery:call"
+      ],
+      "requires": "Authorized local lead records and reviewed outreach workflow with delivery recheck.",
+      "rollback": "Retain the old pinned anonymous preview; do not run both delivery flows."
+    },
+    {
+      "from": "analytics.report",
+      "to": "analytics.overview",
+      "inputs": "Session array becomes an explicit stored batch ID.",
+      "outputs": "Stored cohort totals; channel report separately.",
+      "permissions": [
+        "view:read",
+        "analytics:overview"
+      ],
+      "requires": "Registered collection batch and verified session events.",
+      "rollback": "Keep the original JSON report for external samples."
+    },
+    {
+      "from": "funnel-review.analyze",
+      "to": "analytics.funnel",
+      "inputs": "Stage counts become a registered session batch.",
+      "outputs": "Ordered cohort stage counts and conversion with measurable flag.",
+      "permissions": [
+        "view:read",
+        "analytics:funnel"
+      ],
+      "requires": "Collect ordered, deduplicated session stages.",
+      "rollback": "Keep the locked counts-only trial."
+    },
+    {
+      "from": "revenue.report",
+      "to": "revenue.income",
+      "inputs": "Caller transactions become a verified source ID.",
+      "outputs": "Source currency minor-unit totals; watermark separately.",
+      "permissions": [
+        "view:read",
+        "revenue:income"
+      ],
+      "requires": "Reviewed financial source and ledger import.",
+      "rollback": "Keep the original external data report and reconcile local ledger before cutover."
+    },
+    {
+      "from": "seo-audit.audit",
+      "to": "page-review.seoAudit",
+      "inputs": "Same title and description limits.",
+      "outputs": "Same published sample findings.",
+      "permissions": [
+        "content:page:read"
+      ],
+      "requires": "Compatible page Schema; no new content rights.",
+      "rollback": "Keep the original pinned SEO action."
+    },
+    {
+      "from": "cmo.plan",
+      "to": "cmo.reviewPlan",
+      "inputs": "Existing budget inputs are evaluated by cmo.plan before reviewPlan receives the output.",
+      "outputs": "Reviewed recommendation; no procurement.",
+      "permissions": [
+        "cmo:plan",
+        "cmo:reviewPlan",
+        "workflow:run",
+        "workflow:approve"
+      ],
+      "requires": "Adopt the budget-review workflow and independent reviewer.",
+      "rollback": "Keep the original pure plan action."
+    }
+  ],
+  "schemaVersion": 1,
+  "modules": [
+    {
+      "views": [
+        "views/ai_support_stats.sql"
+      ],
+      "name": "ai-support",
+      "version": "1.0.0",
+      "engine": "\u003e=1.1.2",
+      "description": "Optional backend AI support module (prompt, session retention, feedback, lead intake, handoff, and restricted stats)",
+      "file": "ai-support-1.0.0.tgz",
+      "integrity": "sha256:acf8c30d668f4649f43a845bd90b14ad9567a393c8d0d7577d43476e620e360a",
+      "actions": {
+        "feedbackSubmit": {
+          "route": "aiSupportFeedbackSubmit",
+          "description": "Submit idempotent satisfaction feedback for a support turn"
+        },
+        "handoffRequest": {
+          "route": "aiSupportHandoffRequest",
+          "description": "Request idempotent human handoff and emit an outbox event"
+        },
+        "leadSubmit": {
+          "route": "aiSupportLeadSubmit",
+          "description": "Capture a consented support lead with idempotency"
+        },
+        "messagePurge": {
+          "route": "aiSupportMessagePurge",
+          "description": "Purge one retained support message by turn id and version"
+        },
+        "messageRecord": {
+          "route": "aiSupportMessageRecord",
+          "description": "Record a support turn with explicit completion status when retention is enabled"
+        },
+        "sessionHistory": {
+          "route": "aiSupportSessionHistory",
+          "description": "Read retained messages owned by the current site, session, and subject",
+          "tool": {
+            "enabled": true,
+            "description": "Read recent messages for the current support session",
+            "fields": [
+              "turn_id",
+              "role",
+              "status",
+              "created_at"
+            ]
+          }
+        },
+        "sessionOpen": {
+          "route": "aiSupportSessionOpen",
+          "description": "Create or open an isolated support session for the current site and subject"
+        },
+        "sessionPurge": {
+          "route": "aiSupportSessionPurge",
+          "description": "Purge one expired support session by id and version"
+        },
+        "stats": {
+          "description": "Restricted aggregated support statistics (counts only, no message bodies)",
+          "permission": "ai_support:stats",
+          "output": {
+            "type": "json"
+          },
+          "view": "ai_support_stats"
+        }
+      },
+      "migrations": [
+        "migrations/0001_init.sql",
+        "migrations/mysql/0001_init.sql"
+      ]
+    },
+    {
+      "views": [
+        "views/analytics_batchStatus.sql",
+        "views/analytics_channels.sql",
+        "views/analytics_funnel.sql",
+        "views/analytics_overview.sql"
+      ],
+      "name": "analytics",
+      "version": "1.1.0",
+      "engine": "\u003e=1.1.2",
+      "description": "Analytics · 访问、访客和渠道表现",
+      "file": "analytics-1.1.0.tgz",
+      "integrity": "sha256:79be0905092aca242492478c8da2e70ce82713d33658f8d49d9ade69de50eb1b",
+      "actions": {
+        "batchStatus": {
+          "permission": "analytics:batchStatus",
+          "input": {
+            "batch": {
+              "type": "string",
+              "required": true
+            }
+          },
+          "output": {
+            "type": "json"
+          },
+          "view": "analytics_batchStatus"
+        },
+        "channels": {
+          "permission": "analytics:channels",
+          "input": {
+            "batch": {
+              "type": "string",
+              "required": true
+            }
+          },
+          "output": {
+            "type": "json"
+          },
+          "view": "analytics_channels"
+        },
+        "convert": {
+          "route": "analyticsConvert"
+        },
+        "funnel": {
+          "permission": "analytics:funnel",
+          "input": {
+            "batch": {
+              "type": "string",
+              "required": true
+            }
+          },
+          "output": {
+            "type": "json"
+          },
+          "view": "analytics_funnel"
+        },
+        "openBatch": {
+          "route": "analyticsOpenBatch"
+        },
+        "overview": {
+          "permission": "analytics:overview",
+          "input": {
+            "batch": {
+              "type": "string",
+              "required": true
+            }
+          },
+          "output": {
+            "type": "json"
+          },
+          "view": "analytics_overview"
+        },
+        "pageView": {
+          "route": "analyticsPageView"
+        },
+        "qualify": {
+          "route": "analyticsQualify"
+        },
+        "report": {
+          "permission": "analytics:report",
+          "input": {
+            "sessions": {
+              "type": "array",
+              "required": true,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "channel": {
+                    "type": "string",
+                    "required": true
+                  },
+                  "converted": {
+                    "type": "boolean",
+                    "required": true
+                  },
+                  "id": {
+                    "type": "string",
+                    "required": true
+                  },
+                  "views": {
+                    "type": "integer",
+                    "required": true
+                  },
+                  "visitor": {
+                    "type": "string",
+                    "required": true
+                  }
+                }
+              }
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "bounce": {
+                "type": "number"
+              },
+              "bounced": {
+                "type": "integer",
+                "required": true
+              },
+              "channels": {
+                "type": "array",
+                "required": true,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "channel": {
+                      "type": "string",
+                      "required": true
+                    },
+                    "converted": {
+                      "type": "integer",
+                      "required": true
+                    },
+                    "rate": {
+                      "type": "number",
+                      "required": true
+                    },
+                    "sessions": {
+                      "type": "integer",
+                      "required": true
+                    }
+                  }
+                }
+              },
+              "conversion": {
+                "type": "number"
+              },
+              "converted": {
+                "type": "integer",
+                "required": true
+              },
+              "sessions": {
+                "type": "integer",
+                "required": true
+              },
+              "views": {
+                "type": "integer",
+                "required": true
+              },
+              "visitors": {
+                "type": "integer",
+                "required": true
+              }
+            }
+          },
+          "entry": "scripts/report.js"
+        },
+        "startSession": {
+          "route": "analyticsStartSession"
+        }
+      },
+      "migrations": [
+        "migrations/0001_facts.sql",
+        "migrations/mysql/0001_facts.sql"
+      ]
+    },
+    {
+      "name": "cmo",
+      "version": "1.1.0",
+      "engine": "\u003e=1.1.2",
+      "description": "CMO · 渠道复盘和实验预算建议",
+      "file": "cmo-1.1.0.tgz",
+      "integrity": "sha256:0099cbcb41486905049e5441dbd437245e850411e2221563918124e5a0ceeab2",
+      "actions": {
+        "plan": {
+          "permission": "cmo:plan",
+          "input": {
+            "budget": {
+              "type": "integer",
+              "required": true
+            },
+            "campaigns": {
+              "type": "array",
+              "required": true,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "cap": {
+                    "type": "integer",
+                    "required": true
+                  },
+                  "id": {
+                    "type": "string",
+                    "required": true
+                  },
+                  "orders": {
+                    "type": "integer",
+                    "required": true
+                  },
+                  "revenue": {
+                    "type": "integer",
+                    "required": true
+                  },
+                  "sessions": {
+                    "type": "integer",
+                    "required": true
+                  },
+                  "spend": {
+                    "type": "integer",
+                    "required": true
+                  }
+                }
+              }
+            },
+            "currency": {
+              "type": "string",
+              "required": true
+            },
+            "minimumSessions": {
+              "type": "integer",
+              "required": true
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "currency": {
+                "type": "string",
+                "required": true
+              },
+              "plan": {
+                "type": "array",
+                "required": true,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "allocation": {
+                      "type": "integer",
+                      "required": true
+                    },
+                    "cap": {
+                      "type": "integer",
+                      "required": true
+                    },
+                    "conversion": {
+                      "type": "number"
+                    },
+                    "decision": {
+                      "type": "string",
+                      "required": true
+                    },
+                    "id": {
+                      "type": "string",
+                      "required": true
+                    },
+                    "roas": {
+                      "type": "number"
+                    }
+                  }
+                }
+              },
+              "remaining": {
+                "type": "integer",
+                "required": true
+              }
+            }
+          },
+          "entry": "scripts/plan.js"
+        },
+        "reviewPlan": {
+          "permission": "cmo:reviewPlan",
+          "input": {
+            "plan": {
+              "type": "json",
+              "required": true
+            }
+          },
+          "output": {
+            "type": "json"
+          },
+          "entry": "scripts/reviewPlan.js"
+        }
+      }
+    },
+    {
+      "name": "commerce",
+      "version": "1.1.0",
+      "engine": "\u003e=1.1.2",
+      "description": "Declarative commerce module (cart, inventory, reservations, direct checkout, cart checkout, orders, and fulfillment)",
+      "file": "commerce-1.1.0.tgz",
+      "integrity": "sha256:a1b6f3261fcf45f4c22653eac432b9109dd814426663e701409bdf1d543678a9",
+      "actions": {
+        "add": {
+          "route": "commerceCartAdd",
+          "description": "Add a product quantity to the member's cart"
+        },
+        "adjustStock": {
+          "route": "commerceStockAdjust",
+          "description": "Adjust available inventory with independent approval and version check"
+        },
+        "beginClose": {
+          "route": "commerceOrderBeginClose",
+          "description": "Move an unpaid order to closing before channel close confirmation"
+        },
+        "cancel": {
+          "route": "commerceOrderCancel",
+          "description": "Cancel an unpaid order and release held stock reservations exactly once"
+        },
+        "cart": {
+          "route": "commerceCartGet",
+          "description": "List cart items for the current site and signed-in member"
+        },
+        "checkout": {
+          "route": "commerceCheckout",
+          "description": "Direct multi-item checkout with published product snapshot, stock reservation, and atomic order creation"
+        },
+        "checkoutCart": {
+          "route": "commerceCheckoutCart",
+          "description": "Checkout items from the member's cart using shared pricing and stock reservation SQL"
+        },
+        "complete": {
+          "route": "commerceOrderComplete",
+          "description": "Mark a shipped order as completed"
+        },
+        "confirmClose": {
+          "route": "commerceOrderConfirmClose",
+          "description": "Confirm channel close on a closing order and release held stock reservations once"
+        },
+        "initStock": {
+          "route": "commerceStockInit",
+          "description": "Initialize tracked inventory for a product SKU"
+        },
+        "order": {
+          "route": "commerceOrderDetail",
+          "description": "Inspect one order owned by the signed-in member",
+          "tool": {
+            "enabled": true,
+            "description": "Look up the signed-in member's own order status and total",
+            "fields": [
+              "order_no",
+              "status",
+              "currency",
+              "total_minor",
+              "carrier",
+              "tracking_no"
+            ]
+          }
+        },
+        "orderItems": {
+          "route": "commerceOrderItems",
+          "description": "List line items for one order owned by the signed-in member"
+        },
+        "orders": {
+          "route": "commerceOrdersList",
+          "description": "List orders owned by the signed-in member"
+        },
+        "paymentContext": {
+          "route": "commercePaymentContext",
+          "description": "Read the minimal settlement facts and versions for a server-side payment worker"
+        },
+        "paymentSession": {
+          "route": "commercePaymentSession",
+          "description": "Recover a checkout session reference for the settlement worker"
+        },
+        "recordAnomaly": {
+          "route": "commercePaymentAnomalyRecord",
+          "description": "Record a sanitized payment/reconciliation anomaly without mutating order state"
+        },
+        "recordPayment": {
+          "route": "commercePaymentRecord",
+          "description": "Idempotently settle a verified payment notification (pending or closing -\u003e paid)"
+        },
+        "recordRefund": {
+          "route": "commerceRefundRecord",
+          "description": "Confirm verified refund settlement (refunding -\u003e refunded) and release held stock once"
+        },
+        "recordSession": {
+          "route": "commercePaymentSessionRecord",
+          "description": "Record an opaque provider checkout session reference for a payment intent"
+        },
+        "remove": {
+          "route": "commerceCartRemove",
+          "description": "Remove an item from the member's cart with review and approval"
+        },
+        "requestPayment": {
+          "route": "commercePaymentRequest",
+          "description": "Create a payment intent for a pending order and emit payment requested event"
+        },
+        "requestRefund": {
+          "route": "commerceRefundRequest",
+          "description": "Initiate an independently approved refund on a paid order (paid -\u003e refunding)"
+        },
+        "setQuantity": {
+          "route": "commerceCartSetQuantity",
+          "description": "Update quantity of a cart item with optimistic version check"
+        },
+        "settlementOrder": {
+          "route": "commerceSettlementOrder",
+          "description": "Read order status, amount and version without customer details"
+        },
+        "ship": {
+          "route": "commerceOrderShip",
+          "description": "Mark a paid order as shipped with carrier and tracking number"
+        },
+        "stock": {
+          "route": "commerceStockGet",
+          "description": "Read tracked inventory state for a product SKU"
+        }
+      },
+      "migrations": [
+        "migrations/0001_init.sql",
+        "migrations/0002_payment_events.sql",
+        "migrations/mysql/0001_init.sql",
+        "migrations/mysql/0002_payment_events.sql"
+      ]
+    },
+    {
+      "views": [
+        "views/crm_dueQueue.sql",
+        "views/crm_eligibleRecipients.sql",
+        "views/crm_leadPriority.sql"
+      ],
+      "name": "crm",
+      "version": "1.2.1",
+      "engine": "\u003e=1.1.2",
+      "description": "CRM · 商机阶段、责任人和跟进队列",
+      "file": "crm-1.2.1.tgz",
+      "integrity": "sha256:794d9c77ac7277ac0420dbe41e99bdb9b53a33d0988f6a7d2aa7facab3279223",
+      "actions": {
+        "advance": {
+          "route": "crmAdvance",
+          "description": "按当前版本把新商机推进到已确认"
+        },
+        "create": {
+          "route": "crmCreate",
+          "description": "创建新商机"
+        },
+        "dueQueue": {
+          "permission": "crm:dueQueue",
+          "input": {
+            "day": {
+              "type": "integer",
+              "required": true
+            }
+          },
+          "output": {
+            "type": "json"
+          },
+          "view": "crm_dueQueue"
+        },
+        "eligibleRecipients": {
+          "permission": "crm:eligibleRecipients",
+          "input": {
+            "channel": {
+              "type": "string",
+              "required": true
+            },
+            "day": {
+              "type": "integer",
+              "required": true
+            },
+            "segment": {
+              "type": "string",
+              "required": true
+            }
+          },
+          "output": {
+            "type": "json"
+          },
+          "view": "crm_eligibleRecipients"
+        },
+        "followUp": {
+          "route": "crmFollowUp"
+        },
+        "get": {
+          "route": "crmGet",
+          "description": "查询本站商机",
+          "tool": {
+            "enabled": true,
+            "description": "Query a CRM lead record for the current site",
+            "fields": [
+              "id",
+              "owner",
+              "stage",
+              "version",
+              "consent"
+            ]
+          }
+        },
+        "ingestLead": {
+          "route": "crmIngestLead"
+        },
+        "leadPriority": {
+          "permission": "crm:leadPriority",
+          "output": {
+            "type": "json"
+          },
+          "view": "crm_leadPriority",
+          "tool": {
+            "enabled": true,
+            "description": "Inspect ranked CRM leads with active consent",
+            "fields": [
+              "id",
+              "owner",
+              "stage",
+              "priority"
+            ]
+          }
+        },
+        "loseLead": {
+          "route": "crmLoseLead"
+        },
+        "proposeLead": {
+          "route": "crmProposeLead"
+        },
+        "qualifyLead": {
+          "route": "crmQualifyLead"
+        },
+        "queue": {
+          "permission": "crm:queue",
+          "input": {
+            "day": {
+              "type": "integer",
+              "required": true
+            },
+            "records": {
+              "type": "array",
+              "required": true,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "consent": {
+                    "type": "boolean",
+                    "required": true
+                  },
+                  "id": {
+                    "type": "string",
+                    "required": true
+                  },
+                  "nextDay": {
+                    "type": "integer",
+                    "required": true
+                  },
+                  "owner": {
+                    "type": "string",
+                    "required": true
+                  },
+                  "stage": {
+                    "type": "string",
+                    "required": true
+                  },
+                  "updatedDay": {
+                    "type": "integer",
+                    "required": true
+                  },
+                  "version": {
+                    "type": "integer",
+                    "required": true
+                  }
+                }
+              }
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "counts": {
+                "type": "object",
+                "required": true,
+                "properties": {
+                  "lost": {
+                    "type": "integer",
+                    "required": true
+                  },
+                  "new": {
+                    "type": "integer",
+                    "required": true
+                  },
+                  "proposal": {
+                    "type": "integer",
+                    "required": true
+                  },
+                  "qualified": {
+                    "type": "integer",
+                    "required": true
+                  },
+                  "won": {
+                    "type": "integer",
+                    "required": true
+                  }
+                }
+              },
+              "due": {
+                "type": "array",
+                "required": true,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "required": true
+                    },
+                    "overdueDays": {
+                      "type": "integer",
+                      "required": true
+                    },
+                    "owner": {
+                      "type": "string",
+                      "required": true
+                    },
+                    "stage": {
+                      "type": "string",
+                      "required": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "entry": "scripts/queue.js"
+        },
+        "recordDelivery": {
+          "route": "crmRecordDelivery",
+          "description": "Record an independently verified delivery receipt and update cooldown"
+        },
+        "revokeConsent": {
+          "route": "crmRevokeConsent"
+        },
+        "update": {
+          "permission": "crm:update",
+          "input": {
+            "consent": {
+              "type": "boolean",
+              "required": true
+            },
+            "day": {
+              "type": "integer",
+              "required": true
+            },
+            "nextDay": {
+              "type": "integer",
+              "required": true
+            },
+            "owner": {
+              "type": "string",
+              "required": true
+            },
+            "record": {
+              "type": "object",
+              "required": true,
+              "properties": {
+                "consent": {
+                  "type": "boolean",
+                  "required": true
+                },
+                "id": {
+                  "type": "string",
+                  "required": true
+                },
+                "nextDay": {
+                  "type": "integer",
+                  "required": true
+                },
+                "owner": {
+                  "type": "string",
+                  "required": true
+                },
+                "stage": {
+                  "type": "string",
+                  "required": true
+                },
+                "updatedDay": {
+                  "type": "integer",
+                  "required": true
+                },
+                "version": {
+                  "type": "integer",
+                  "required": true
+                }
+              }
+            },
+            "stage": {
+              "type": "string",
+              "required": true
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "consent": {
+                "type": "boolean",
+                "required": true
+              },
+              "id": {
+                "type": "string",
+                "required": true
+              },
+              "nextDay": {
+                "type": "integer",
+                "required": true
+              },
+              "owner": {
+                "type": "string",
+                "required": true
+              },
+              "stage": {
+                "type": "string",
+                "required": true
+              },
+              "updatedDay": {
+                "type": "integer",
+                "required": true
+              },
+              "version": {
+                "type": "integer",
+                "required": true
+              }
+            }
+          },
+          "entry": "scripts/update.js"
+        },
+        "winLead": {
+          "route": "crmWinLead"
+        }
+      },
+      "migrations": [
+        "migrations/0001_opportunities.sql",
+        "migrations/0002_leads.sql",
+        "migrations/0003_delivery_receipts.sql",
+        "migrations/mysql/0002_leads.sql",
+        "migrations/mysql/0003_delivery_receipts.sql"
+      ]
+    },
+    {
+      "name": "funnel-review",
+      "version": "1.0.0",
+      "engine": "\u003e=0.1.0",
+      "description": "Conversion funnel · 按同一批用户的分阶段人数分析转化和流失",
+      "file": "funnel-review.tgz",
+      "integrity": "sha256:19a1e176541e6a58cca98d61f02546eeedc5e8aac6243aa39b0c1b3bcae7803f",
+      "actions": {
+        "analyze": {
+          "permission": "funnel:analyze",
+          "input": {
+            "stages": {
+              "type": "array",
+              "required": true,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "required": true
+                  },
+                  "name": {
+                    "type": "string",
+                    "required": true
+                  }
+                }
+              }
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "conversion": {
+                "type": "number"
+              },
+              "measurable": {
+                "type": "boolean",
+                "required": true
+              },
+              "steps": {
+                "type": "array",
+                "required": true,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "conversion": {
+                      "type": "number"
+                    },
+                    "from": {
+                      "type": "string",
+                      "required": true
+                    },
+                    "lost": {
+                      "type": "integer",
+                      "required": true
+                    },
+                    "to": {
+                      "type": "string",
+                      "required": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "entry": "scripts/analyze.js"
+        }
+      }
+    },
+    {
+      "frontend": {
+        "element": "klozon-auth",
+        "entry": "public/klozon-auth.js",
+        "capability": "auth"
+      },
+      "name": "identity",
+      "version": "1.0.0",
+      "engine": "\u003e=1.1.2",
+      "description": "Optional website member identity module (six login methods, multi-identity binding, versioned sessions, and optional auth web component)",
+      "file": "identity-1.0.0.tgz",
+      "integrity": "sha256:0724fef32f829b2cc41dad0e61c9fdc19a2296171476b5b0f6e59128d916090a",
+      "actions": {
+        "identityBind": {
+          "route": "identityBind",
+          "description": "Bind an additional verified external identity to an existing active member"
+        },
+        "identityUnbind": {
+          "route": "identityUnbind",
+          "description": "Unbind an external identity with independent approval"
+        },
+        "loginEmailOtp": {
+          "route": "identityLoginEmailOtp",
+          "description": "Resolve verified email OTP identity and mint a versioned session"
+        },
+        "loginGithub": {
+          "route": "identityLoginGithub",
+          "description": "Resolve GitHub OAuth identity and mint a versioned session"
+        },
+        "loginGoogle": {
+          "route": "identityLoginGoogle",
+          "description": "Resolve Google OIDC identity and mint a versioned session"
+        },
+        "loginPassword": {
+          "route": "identityLoginPassword",
+          "description": "Resolve verified password identity and mint a versioned session"
+        },
+        "loginSmsOtp": {
+          "route": "identityLoginSmsOtp",
+          "description": "Resolve verified E.164 SMS OTP identity and mint a versioned session"
+        },
+        "loginWechat": {
+          "route": "identityLoginWechat",
+          "description": "Resolve WeChat Web QR identity and mint a versioned session"
+        },
+        "memberGet": {
+          "route": "identityMemberGet",
+          "description": "Inspect a member profile by memberId"
+        },
+        "memberRegister": {
+          "route": "identityMemberRegister",
+          "description": "Register a new member, bind the first verified identity, and open a versioned session atomically"
+        },
+        "memberSuspend": {
+          "route": "identityMemberSuspend",
+          "description": "Suspend a member account with independent approval"
+        },
+        "sessionRevoke": {
+          "route": "identitySessionRevoke",
+          "description": "Revoke one active member session"
+        },
+        "sessionVerify": {
+          "route": "identitySessionVerify",
+          "description": "Verify an active, non-expired session against current auth and provider capability versions"
+        }
+      },
+      "migrations": [
+        "migrations/0001_init.sql",
+        "migrations/mysql/0001_init.sql"
+      ]
+    },
+    {
+      "name": "lead-triage",
+      "version": "1.0.0",
+      "engine": "\u003e=0.1.0",
+      "description": "CRM lead triage · 仅按授权提供的匿名意向信号给出线索复核顺序",
+      "file": "lead-triage.tgz",
+      "integrity": "sha256:07565310b070332240e334e03b156568f63aeb3ec132e6818b295c0440a4dcbb",
+      "actions": {
+        "assess": {
+          "permission": "triage:assess",
+          "input": {
+            "consent": {
+              "type": "boolean",
+              "required": true
+            },
+            "hasTimeline": {
+              "type": "boolean",
+              "required": true
+            },
+            "requestedDemo": {
+              "type": "boolean",
+              "required": true
+            },
+            "requestedQuote": {
+              "type": "boolean",
+              "required": true
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "priority": {
+                "type": "string",
+                "required": true
+              },
+              "signals": {
+                "type": "array",
+                "required": true,
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "entry": "scripts/assess.js"
+        }
+      }
+    },
+    {
+      "name": "outreach",
+      "version": "1.0.0",
+      "engine": "\u003e=0.1.0",
+      "description": "主动拓客 · 授权客群筛选与外联提案",
+      "file": "outreach.tgz",
+      "integrity": "sha256:f102efb0e98b1fc6e4c2c6a19e87e13e5181b9642a1dc9baeb0ed56bacb8354a",
+      "actions": {
+        "prepare": {
+          "permission": "outreach:prepare",
+          "input": {
+            "campaign": {
+              "type": "string",
+              "required": true
+            },
+            "candidates": {
+              "type": "array",
+              "required": true,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "required": true
+                  },
+                  "lastDay": {
+                    "type": "integer"
+                  },
+                  "optIn": {
+                    "type": "boolean",
+                    "required": true
+                  },
+                  "segment": {
+                    "type": "string",
+                    "required": true
+                  },
+                  "suppressed": {
+                    "type": "boolean",
+                    "required": true
+                  }
+                }
+              }
+            },
+            "cooldown": {
+              "type": "integer",
+              "required": true
+            },
+            "day": {
+              "type": "integer",
+              "required": true
+            },
+            "limit": {
+              "type": "integer",
+              "required": true
+            },
+            "message": {
+              "type": "string",
+              "required": true
+            },
+            "requireRecipients": {
+              "type": "boolean"
+            },
+            "segment": {
+              "type": "string",
+              "required": true
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "campaign": {
+                "type": "string",
+                "required": true
+              },
+              "excluded": {
+                "type": "integer",
+                "required": true
+              },
+              "message": {
+                "type": "string",
+                "required": true
+              },
+              "selected": {
+                "type": "array",
+                "required": true,
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "entry": "scripts/prepare.js"
+        }
+      }
+    },
+    {
+      "name": "page-review",
+      "version": "1.1.0",
+      "engine": "\u003e=1.1.2",
+      "description": "Review a sample of published page titles and summaries",
+      "file": "page-review-1.1.0.tgz",
+      "integrity": "sha256:a901216d50aab44fceeda7c7df296c658a3a6570d7a1a1dddaaf82a51c3a6877",
+      "actions": {
+        "audit": {
+          "description": "Flag missing summaries and long titles in the first 100 pages",
+          "permission": "content:page:read",
+          "input": {
+            "maxTitle": {
+              "type": "integer"
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "findings": {
+                "type": "array",
+                "required": true,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "required": true
+                    },
+                    "slug": {
+                      "type": "string",
+                      "required": true
+                    }
+                  }
+                }
+              },
+              "sampled": {
+                "type": "integer",
+                "required": true
+              }
+            }
+          },
+          "read": {
+            "expect": {
+              "title": "string"
+            },
+            "type": "page",
+            "fields": [
+              "slug",
+              "title",
+              "summary"
+            ],
+            "limit": 100
+          },
+          "entry": "scripts/audit.js"
+        },
+        "propose": {
+          "description": "Create an unpublished page from reviewed copy",
+          "permission": "content:page:write",
+          "input": {
+            "slug": {
+              "type": "string",
+              "required": true
+            },
+            "summary": {
+              "type": "string",
+              "required": true
+            },
+            "title": {
+              "type": "string",
+              "required": true
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string",
+                "required": true
+              },
+              "summary": {
+                "type": "string",
+                "required": true
+              },
+              "title": {
+                "type": "string",
+                "required": true
+              }
+            }
+          },
+          "entry": "scripts/propose.js",
+          "draft": "page"
+        },
+        "seoAudit": {
+          "permission": "content:page:read",
+          "input": {
+            "maxDescription": {
+              "type": "integer"
+            },
+            "maxTitle": {
+              "type": "integer"
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "findings": {
+                "type": "array",
+                "required": true,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "issues": {
+                      "type": "array",
+                      "required": true,
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "slug": {
+                      "type": "string",
+                      "required": true
+                    }
+                  }
+                }
+              },
+              "sampled": {
+                "type": "integer",
+                "required": true
+              }
+            }
+          },
+          "read": {
+            "expect": {
+              "seoDescription": "text",
+              "seoTitle": "string",
+              "title": "string"
+            },
+            "type": "page",
+            "fields": [
+              "slug",
+              "title",
+              "summary",
+              "seoTitle",
+              "seoDescription"
+            ],
+            "limit": 100
+          },
+          "entry": "scripts/seoAudit.js"
+        }
+      }
+    },
+    {
+      "name": "receipt",
+      "version": "1.0.0",
+      "engine": "\u003e=1.1.2",
+      "description": "Declarative idempotent receipt ingestion module (raw payload SHA-256 digest, 1 MiB bound, single outbox event)",
+      "file": "receipt-1.0.0.tgz",
+      "integrity": "sha256:7cfe9bd978a329754097d422289c5704e1be538b437d22e0be14a9cddcc980dd",
+      "actions": {
+        "get": {
+          "route": "receiptGet",
+          "description": "Inspect a recorded receipt by receiptId"
+        },
+        "record": {
+          "route": "receiptRecord",
+          "description": "Idempotently record one verified receipt digest and emit a single outbox event"
+        }
+      },
+      "migrations": [
+        "migrations/0001_init.sql",
+        "migrations/mysql/0001_init.sql"
+      ]
+    },
+    {
+      "views": [
+        "views/revenue_income.mysql.sql",
+        "views/revenue_income.sql",
+        "views/revenue_incomeByCurrency.mysql.sql",
+        "views/revenue_incomeByCurrency.sql",
+        "views/revenue_sources.sql"
+      ],
+      "name": "revenue",
+      "version": "1.1.0",
+      "engine": "\u003e=1.1.2",
+      "description": "Revenue · 按币种汇总收款、退款和费用",
+      "file": "revenue-1.1.0.tgz",
+      "integrity": "sha256:874915319ab48a0657c6ed2b5705a61fd5ace7e8e464dfd1c82b49a6fec3b4e0",
+      "actions": {
+        "income": {
+          "permission": "revenue:income",
+          "input": {
+            "source": {
+              "type": "string",
+              "required": true
+            }
+          },
+          "output": {
+            "type": "json"
+          },
+          "view": "revenue_income"
+        },
+        "incomeByCurrency": {
+          "permission": "revenue:incomeByCurrency",
+          "output": {
+            "type": "json"
+          },
+          "view": "revenue_incomeByCurrency"
+        },
+        "recordVerified": {
+          "route": "revenueRecordVerified"
+        },
+        "recordWatermark": {
+          "route": "revenueRecordWatermark"
+        },
+        "registerSource": {
+          "route": "revenueRegisterSource"
+        },
+        "report": {
+          "permission": "revenue:report",
+          "input": {
+            "transactions": {
+              "type": "array",
+              "required": true,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "integer",
+                    "required": true
+                  },
+                  "currency": {
+                    "type": "string",
+                    "required": true
+                  },
+                  "id": {
+                    "type": "string",
+                    "required": true
+                  },
+                  "kind": {
+                    "type": "string",
+                    "required": true
+                  }
+                }
+              }
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "currencies": {
+                "type": "array",
+                "required": true,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "captured": {
+                      "type": "integer",
+                      "required": true
+                    },
+                    "currency": {
+                      "type": "string",
+                      "required": true
+                    },
+                    "fees": {
+                      "type": "integer",
+                      "required": true
+                    },
+                    "net": {
+                      "type": "integer",
+                      "required": true
+                    },
+                    "payments": {
+                      "type": "integer",
+                      "required": true
+                    },
+                    "refunds": {
+                      "type": "integer",
+                      "required": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "entry": "scripts/report.js"
+        },
+        "sources": {
+          "permission": "revenue:sources",
+          "output": {
+            "type": "json"
+          },
+          "view": "revenue_sources"
+        }
+      },
+      "migrations": [
+        "migrations/0001_ledger.sql",
+        "migrations/mysql/0001_ledger.sql"
+      ]
+    },
+    {
+      "name": "seo-audit",
+      "version": "1.0.0",
+      "engine": "\u003e=0.1.0",
+      "description": "SEO metadata audit · 页面标题和描述缺失、过长与重复检查",
+      "file": "seo-audit.tgz",
+      "integrity": "sha256:7500629d967612964d94f9723b80b4ed8433ea2327ff2894ee22464675da447a",
+      "actions": {
+        "audit": {
+          "permission": "content:page:read",
+          "input": {
+            "maxDescription": {
+              "type": "integer"
+            },
+            "maxTitle": {
+              "type": "integer"
+            }
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "findings": {
+                "type": "array",
+                "required": true,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "issues": {
+                      "type": "array",
+                      "required": true,
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "slug": {
+                      "type": "string",
+                      "required": true
+                    }
+                  }
+                }
+              },
+              "sampled": {
+                "type": "integer",
+                "required": true
+              }
+            }
+          },
+          "read": {
+            "expect": {
+              "seoDescription": "text",
+              "seoTitle": "string",
+              "title": "string"
+            },
+            "type": "page",
+            "fields": [
+              "slug",
+              "title",
+              "summary",
+              "seoTitle",
+              "seoDescription"
+            ],
+            "limit": 100
+          },
+          "entry": "scripts/audit.js"
+        }
+      }
+    }
+  ]
+}

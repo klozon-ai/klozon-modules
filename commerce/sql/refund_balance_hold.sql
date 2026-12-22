@@ -1,0 +1,1 @@
+UPDATE m_commerce__refund_balances SET remaining = remaining - :amountMinor, version = version + 1 WHERE site = :site AND payment_id = :paymentId AND order_no = :orderNo AND remaining >= :amountMinor AND version = :balance_version

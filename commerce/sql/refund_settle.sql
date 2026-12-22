@@ -1,0 +1,1 @@
+UPDATE m_commerce__refunds SET status = 'settled', version = version + 1 WHERE site = :site AND payment_id = :paymentId AND order_no = :orderNo AND refund_id = :refundId AND amount_minor = :amountMinor AND status = 'pending' AND version = 1

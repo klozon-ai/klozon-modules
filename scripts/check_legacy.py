@@ -32,6 +32,8 @@ def verify(binary):
                 return json.loads(proc.stdout)["data"]
             run("new","fixture","--headless","--git=false")
             site/="fixture"
+            if any(m["name"] == "commerce" for m in listed):
+                shutil.copyfile(ROOT/"commerce/schemas/product.yaml",site/"schemas/product.yaml")
             flags=["--registry",catalog,"--catalog-integrity",pin]
             for item in listed:
                 run("add",item["name"],*flags)
@@ -56,6 +58,16 @@ def verify(binary):
                 candidate=site/"changes"/"official-upgrade"/"modules"/"crm"
                 candidate.parent.mkdir(parents=True)
                 shutil.copytree(ROOT/"crm",candidate)
+                # A commerce-only release leaves CRM unchanged. Exercise the same
+                # upgrade guard with a metadata-only change in the disposable copy.
+                manifest = candidate/"module.yaml"
+                if manifest.read_bytes() == (site/"modules/crm/module.yaml").read_bytes():
+                    old = next(m["version"] for m in listed if m["name"] == "crm")
+                    manifest.write_text(manifest.read_text().replace("version: "+old, "version: 99.0.0", 1))
+                    commerce = candidate.parent/"commerce"
+                    shutil.copytree(ROOT/"commerce", commerce)
+                    upgrade = run("change","plan","official-upgrade")
+                    assert any(a["action"]=="commerce.paymentContext" for a in upgrade["actions"])
                 report=run("change","plan","official-upgrade")
                 # A metadata-only update can be eligible after the last migration.
                 old_crm = next(entry for entry in listed if entry["name"] == "crm")

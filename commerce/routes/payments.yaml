@@ -64,6 +64,7 @@ routes:
       - { id: dedupe, sql: sql/provider_event_paid.sql, expectAffected: 1 }
       - { id: settlePayment, sql: sql/payment_mark_paid.sql, expectAffected: 1 }
       - { id: settleOrder, sql: sql/order_mark_paid.sql, expectAffected: 1 }
+      - { id: balance, sql: sql/refund_balance_init.sql, expectAffected: 1 }
       - { id: result, sql: sql/order_get_admin.sql }
     respond: { status: 200, shape: single, from: result }
     emit:
@@ -203,3 +204,33 @@ routes:
     respond: { status: 201, shape: single, from: result }
     emit:
       - { event: commerce.payment_anomaly, entityType: order, entityId: ":orderNo" }
+
+  - id: commercePaymentContext
+    method: GET
+    permission: commerce:payment:reconcile
+    capability: commerce
+    params:
+      paymentId: { in: query, type: string, required: true, maxLength: 64 }
+    steps:
+      - { id: row, sql: sql/payment_get.sql }
+    respond: { status: 200, shape: single, from: row }
+
+  - id: commerceSettlementOrder
+    method: GET
+    permission: commerce:payment:reconcile
+    capability: commerce
+    params:
+      orderNo: { in: query, type: string, required: true, maxLength: 64 }
+    steps:
+      - { id: row, sql: sql/order_refund_preview.sql }
+    respond: { status: 200, shape: single, from: row }
+
+  - id: commercePaymentSession
+    method: GET
+    permission: commerce:payment:reconcile
+    capability: commerce
+    params:
+      sessionId: { in: query, type: string, required: true, maxLength: 64 }
+    steps:
+      - { id: row, sql: sql/payment_session_get.sql }
+    respond: { status: 200, shape: list, from: row, maxRows: 1 }

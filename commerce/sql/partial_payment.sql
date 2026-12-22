@@ -1,0 +1,1 @@
+UPDATE m_commerce__payments SET status = 'partial', version = version + 1 WHERE site = :site AND payment_id = :paymentId AND order_no = :orderNo AND provider = :provider AND currency = :currency AND status = 'partial_pending' AND version = :payment_version

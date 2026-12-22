@@ -1,6 +1,6 @@
 schemaVersion: 2
 name: commerce
-version: 1.0.0
+version: 1.2.0
 engine: ">=1.1.2"
 description: Declarative commerce module (cart, inventory, reservations, direct checkout, cart checkout, orders, and fulfillment)
 actions:
@@ -77,3 +77,26 @@ actions:
   recordAnomaly:
     route: commercePaymentAnomalyRecord
     description: Record a sanitized payment/reconciliation anomaly without mutating order state
+  paymentContext:
+    route: commercePaymentContext
+    description: Read the minimal settlement facts and versions for a server-side payment worker
+  settlementOrder:
+    route: commerceSettlementOrder
+    description: Read order status, amount and version without customer details
+  paymentSession:
+    route: commercePaymentSession
+    description: Recover a checkout session reference for the settlement worker
+  refundBalance:
+    route: commerceRefundBalance
+  refundDetail:
+    route: commerceRefundDetail
+  pendingRefund:
+    route: commercePendingRefund
+  ledgerEvents:
+    route: commerceLedgerEvents
+  requestPartialRefund:
+    route: commerceRequestPartialRefund
+  recordPartialRefund:
+    route: commerceRecordPartialRefund
+  recordFinalRefund:
+    route: commerceRecordFinalRefund

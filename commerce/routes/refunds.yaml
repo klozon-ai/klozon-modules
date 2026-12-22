@@ -1,0 +1,155 @@
+schemaVersion: 1
+engine: ">=1.1.2"
+routes:
+  - id: commerceRefundBalance
+    method: GET
+    capability: commerce
+    permission: commerce:payment:reconcile
+    params:
+      paymentId: { in: query, required: true, type: string, maxLength: 64 }
+    steps:
+      - { id: result, sql: sql/refund_balance_get.sql }
+    respond: { status: 200, from: result, shape: single }
+
+  - id: commerceRefundDetail
+    method: GET
+    capability: commerce
+    permission: commerce:payment:reconcile
+    params:
+      refundId: { in: query, required: true, type: string, maxLength: 32, pattern: "^r[0-9a-f]{31}$" }
+    steps:
+      - { id: result, sql: sql/refund_lookup.sql }
+    respond: { status: 200, from: result, shape: single }
+
+  - id: commercePendingRefund
+    method: GET
+    capability: commerce
+    permission: commerce:payment:reconcile
+    params:
+      paymentId: { in: query, required: true, type: string, maxLength: 64 }
+    steps:
+      - { id: result, sql: sql/refund_pending.sql }
+    respond: { status: 200, from: result, shape: list, maxRows: 1 }
+
+  - id: commerceLedgerEvents
+    method: GET
+    capability: commerce
+    permission: commerce:payment:reconcile
+    params:
+      provider: { in: query, required: true, type: string, maxLength: 64 }
+      startAt: { in: query, required: true, type: int, min: 1 }
+      endAt: { in: query, required: true, type: int, min: 1 }
+    steps:
+      - { id: result, sql: sql/ledger_events.sql }
+    respond: { status: 200, from: result, shape: list, maxRows: 500 }
+
+  - id: commerceRequestPartialRefund
+    method: POST
+    capability: commerce
+    permission: commerce:refund:write
+    approvalPermission: commerce:refund:approve
+    review: required
+    idempotency: required
+    params:
+      paymentId: { in: body, required: true, type: string, maxLength: 64 }
+      orderNo: { in: body, required: true, type: string, maxLength: 64 }
+      refundId: { in: body, required: true, type: string, maxLength: 32, pattern: "^r[0-9a-f]{31}$" }
+      amountMinor: { in: body, required: true, type: int, min: 1 }
+      order_version: { in: body, required: true, type: int, min: 1 }
+      payment_version: { in: body, required: true, type: int, min: 1 }
+      priorStatus: { in: body, required: true, type: string, enum: [paid, partial] }
+      balance_version: { in: body, required: true, type: int, min: 1 }
+    steps:
+      - id: current
+        sql: sql/order_refund_preview.sql
+        reviewDiff: true
+        expectRows: 1
+        columns: { order_no: string, status: string, currency: string, total_minor: int, version: int }
+      - { id: lockOrder, sql: sql/order_mark_refunding.sql, expectAffected: 1 }
+      - { id: lockPayment, sql: sql/payment_hold_part.sql, expectAffected: 1 }
+      - { id: reserve, sql: sql/refund_balance_hold.sql, expectAffected: 1 }
+      - { id: createRefund, sql: sql/refund_open.sql, expectAffected: 1 }
+      - { id: result, sql: sql/refund_lookup.sql }
+    respond: { status: 200, from: result, shape: single }
+    emit:
+      - { event: commerce.refund_requested, entityType: refund, entityId: ":refundId" }
+
+  - id: commerceRecordPartialRefund
+    method: POST
+    capability: commerce
+    permission: commerce:payment:callback
+    review: required
+    idempotency: required
+    params:
+      paymentId: { in: body, required: true, type: string, maxLength: 64 }
+      orderNo: { in: body, required: true, type: string, maxLength: 64 }
+      refundId: { in: body, required: true, type: string, maxLength: 32, pattern: "^r[0-9a-f]{31}$" }
+      amountMinor: { in: body, required: true, type: int, min: 1 }
+      order_version: { in: body, required: true, type: int, min: 1 }
+      payment_version: { in: body, required: true, type: int, min: 1 }
+      provider: { in: body, required: true, type: string, maxLength: 64 }
+      providerTradeNo: { in: body, required: true, type: string, maxLength: 64 }
+      currency: { in: body, required: true, type: string, enum: [CNY] }
+      createdAt: { in: body, required: true, type: int, min: 1 }
+    steps:
+      - id: guard
+        sql: sql/partial_balance.sql
+        expectRows: 1
+        columns: { remaining: int }
+      - { id: settle, sql: sql/refund_settle.sql, expectAffected: 1 }
+      - { id: dedupe, sql: sql/provider_event_refunded.sql, expectAffected: 1 }
+      - { id: updatePayment, sql: sql/partial_payment.sql, expectAffected: 1 }
+      - { id: updateOrder, sql: sql/partial_order.sql, expectAffected: 1 }
+      - { id: result, sql: sql/refund_lookup.sql }
+    respond: { status: 200, from: result, shape: single }
+    emit:
+      - { event: commerce.refund_settled, entityType: refund, entityId: ":refundId" }
+
+  - id: commerceRecordFinalRefund
+    method: POST
+    capability: commerce
+    permission: commerce:payment:callback
+    review: required
+    idempotency: required
+    params:
+      paymentId: { in: body, required: true, type: string, maxLength: 64 }
+      orderNo: { in: body, required: true, type: string, maxLength: 64 }
+      refundId: { in: body, required: true, type: string, maxLength: 32, pattern: "^r[0-9a-f]{31}$" }
+      amountMinor: { in: body, required: true, type: int, min: 1 }
+      order_version: { in: body, required: true, type: int, min: 1 }
+      payment_version: { in: body, required: true, type: int, min: 1 }
+      provider: { in: body, required: true, type: string, maxLength: 64 }
+      providerTradeNo: { in: body, required: true, type: string, maxLength: 64 }
+      currency: { in: body, required: true, type: string, enum: [CNY] }
+      createdAt: { in: body, required: true, type: int, min: 1 }
+    steps:
+      - id: guard
+        sql: sql/final_balance.sql
+        expectRows: 1
+        columns: { remaining: int }
+      - { id: settle, sql: sql/refund_settle.sql, expectAffected: 1 }
+      - { id: dedupe, sql: sql/provider_event_refunded.sql, expectAffected: 1 }
+      - { id: updatePayment, sql: sql/final_payment.sql, expectAffected: 1 }
+      - { id: updateOrder, sql: sql/final_order.sql, expectAffected: 1 }
+      - id: held
+        sql: sql/reservations_held_admin.sql
+        maxRows: 100
+        columns: { product_slug: string, quantity: int, version: int }
+      - id: releases
+        forEach:
+          from: held
+          key: product_slug
+          maxRows: 100
+          onEmpty: allow
+          steps:
+            - id: stock
+              sql: sql/stock_read_cart_line.sql
+              expectRows: 1
+              columns: { available: int, version: int }
+              capture: { stock_version: version }
+            - { id: releaseRes, sql: sql/reservation_release_admin.sql, expectAffected: 1 }
+            - { id: restoreStock, sql: sql/stock_restore.sql, expectAffected: 1 }
+      - { id: result, sql: sql/refund_lookup.sql }
+    respond: { status: 200, from: result, shape: single }
+    emit:
+      - { event: commerce.refund_settled, entityType: refund, entityId: ":refundId" }

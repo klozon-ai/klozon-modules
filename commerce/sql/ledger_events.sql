@@ -1,0 +1,1 @@
+SELECT provider, provider_trade_no, event_kind, payment_id, order_no, amount_minor, currency, created_at FROM m_commerce__provider_events WHERE site = :site AND provider = :provider AND created_at >= :startAt AND created_at < :endAt
